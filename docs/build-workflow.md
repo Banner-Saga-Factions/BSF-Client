@@ -287,11 +287,12 @@ That one command compiles the game, then runs `scripts/build-anes.ps1`, then pac
 - **From the Steam install:** `fmodex.dll`, `fmod_event.dll`, `fmod_event_net.dll` (the sound engine the FMOD add-on calls), `steam_api.dll`, `steam_appid.txt`, and `icon\`.
 - **The add-ons**: `build-anes.ps1` zips each one's `catalog.xml` + `library.swf` into a `.swc` (a Flash library file), then has `adt -target ane` rebuild the `.ane` from that `.swc`, the 2013 `extension.xml` (accepted unchanged) and the DLL folder.
 
-**The SDK licence: read it before handing the folder to players.** It is `AIR SDK license.pdf` in the SDK folder (HARMAN's text dated 2019-07-31). Four clauses matter here. These are what the text says, not legal advice:
+**The SDK licence: read it before handing the folder to players.** It is `AIR SDK license.pdf` in the SDK folder (HARMAN's text dated 2019-07-31). Five clauses matter here. These are what the text says, not legal advice:
 - Section 3.3(a)(i) allows distributing the runtime files only as copied in by the build tools, which is what a bundle is. (The clause spells the folder `air-captivate`.)
 - Section 3.3(a)(iv) forbids distributing the build tools themselves, so never ship `adl.exe` or `adt`.
 - Section 4 says a free-tier app shows a HARMAN/Adobe splash screen at start-up.
 - Section 6.1 says "you shall not create or distribute any Developer Application that runs without installation". A zip that is unpacked and run may fall under that. The clause covers creating such a program as well as handing it out, and a breach ends all rights under the licence at once. So decide whether the folder needs an installer before building more on it, not only before publishing. **Decided 2026-10-16: it does.** Players get the folder through a setup file; see [Windows installer](#windows-installer-build-installerps1) below.
+- Section 6.4 ("Privacy") says you "will conspicuously post a privacy policy that tells users what personal data you are going to use and how you will use, display, share, or transfer that data", and must include the policy's web address in the program. This is why the community server has a public privacy page at `/privacy` (BSF-Custom-Server #377). The page goes live with the server release that carries it, so until then the game has no policy address to show; the in-game link is part of that work.
 
 ### Windows installer (`build-installer.ps1`)
 

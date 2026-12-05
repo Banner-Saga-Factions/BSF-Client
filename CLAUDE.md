@@ -69,6 +69,7 @@ Every pull request also gets a **report-only** check on GitHub (`.github/workflo
 - **Cross-repo doc links:** Any Markdown link from this repo into `bsf-server/...` must use the dual-link form so it works both locally and on github.com. See root `CLAUDE.md` → "Cross-Repo Doc Links" ([local](../CLAUDE.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/CLAUDE.md#cross-repo-doc-links)). The "Server contract" and "Schema truth" bullets below are examples.
 - **Server contract:** Any change to auth flow or URL parameters must be verified against `bsf-server/src/services/auth/` ([local](../bsf-server/src/services/auth/) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/tree/main/bsf-server/src/services/auth/)) — the server is the source of truth for what tokens and fields it expects.
 - **Schema truth:** `bsf-server/src/db/schema.sql` ([local](../bsf-server/src/db/schema.sql) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/db/schema.sql)) defines all persistent data shared between client and server.
+- **Server guides describe the game too:** when a change alters what the game does (a dialog, a fallback, which sign-in it tries), search `bsf-server/docs/` ([local](../bsf-server/docs/) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/tree/main/bsf-server/docs)) for sentences describing the old behaviour, and fix them in a server pull request. #96 and #97 left four out of date until BSF-Custom-Server #441.
 
 ## 🚨 Critical Architectural Rules
 

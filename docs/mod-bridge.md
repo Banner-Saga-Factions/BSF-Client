@@ -391,8 +391,7 @@ first, so the unit walks and then swings, in that order.
 A host may send the attack while the unit is still walking rather than waiting and guessing — but know
 what that does: the engine does not queue the swing politely behind the walk, it **cuts the walk short**
 (`BattleTurnCmdAction.as:19-22` calls `fastForwardMove`). The unit still ends up on the right tile. Only
-the animation is skipped, which matters solely if you were about to photograph it. This has not been
-exercised in a run; the verification run waited between the two.
+the animation is skipped, which matters solely if you were about to photograph it.
 
 **What works is any ability aimed at exactly one unit.** Two kinds are refused with a reason rather than
 half-done, and both are the next small piece of work:
@@ -571,6 +570,7 @@ and the host's last lines are read before it is killed (§4).
   that puts it where the game will find it.
 - [`match-runner.md`](./match-runner.md) — a helper that plays whole battles over these commands and
   counts who wins.
+- `scripts/mod-host/online-player.js` — a helper that plays this PC's side of an online test battle.
 - [`offline-ai.md`](./offline-ai.md) — the `start_ai_battle` command and the spectator flag, from the
   battle side.
 - [`client-overview.md`](./client-overview.md) → "What our fork adds" — the mod bridge as one of the

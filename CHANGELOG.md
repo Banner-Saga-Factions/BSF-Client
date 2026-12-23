@@ -11,6 +11,15 @@ been removed. The current download is on the
 
 ## [Unreleased]
 
+### A helper that plays one side of an online test battle
+
+Checking a change in the real game used to need a person to play each battle. A new helper plays this
+PC's side of an online battle on a local or test server; the other side is a second device. It is for
+testing only and never ships with the game.
+
+*Technical:* new `scripts/mod-host/online-player.js`; the `run-bsf-client` skill says when to offer it.
+[#115](https://github.com/Banner-Saga-Factions/BSF-Client/pull/115).
+
 ### The game's log no longer holds your sign-in, your chat or your Windows name
 
 Players share the game's log when they report a bug, and it held things nobody should share: the key

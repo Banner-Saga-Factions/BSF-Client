@@ -2,16 +2,20 @@
 // the keyboard for the fighting. The other side is another device or person. For offline practice
 // battles use runner.js instead, which can have the computer play both sides.
 //
-// USE: put it in a TEST COPY of the game, in place of the usual helper:
+// ONLY on a local or test server, against somebody who knows: in a real match this is cheating.
+//
+// USE: put it in a TEST COPY of the game that holds OUR build (the Steam build never starts it), in
+// place of the usual helper:
 //   .\scripts\install-mod-host.ps1 -GamePath <test copy>\win32
 //   Copy-Item .\scripts\mod-host\online-player.js <test copy>\win32\mods\host.js -Force
 // A person signs in and starts the match; from unit placement on, this plays.
 //
-// THE PLAYER: hit the weakest enemy it can reach, else step closer, else end the turn. The same rules as
-// runner.js --player armor-first, copied because the game folder gets this one file only.
+// THE PLAYER: hit the weakest enemy it can reach, else step closer, else end the turn. Modelled on
+// runner.js --player armor-first, and copied because the game folder gets this one file only.
 //
 // OUTPUT, beside it in mods\: status.json (the turn and how many units each side has left) and
-// transcript.jsonl (everything the game sent: names, player numbers and chat, so never share it).
+// transcript.jsonl (what the game sent, except its answers to our commands. It holds names, player
+// numbers and chat, so never share it).
 //
 // First used 2026-12-23: it played one battle of 60 turns to the last unit against a Steam Deck.
 'use strict';
@@ -50,16 +54,20 @@ async function playTurn(state) {
     const d = Math.abs(dx) + Math.abs(dy);
     if (d && d <= mv) tiles.push({ x: me.tile.x + dx, y: me.tile.y + dy, d });
   }
-  const attack = async e => {
-    if (stat(me, 'strength') - stat(e, 'armor') <= 1 && (await send('battle_attack', { target: e.id, ability: 'armor' })).ok) return true;
-    return !!(await send('battle_attack', { target: e.id })).ok;
+  // Some melee units (Strongarm, Lancer) have a range number above 1, yet their basic attack reaches one
+  // tile. The game names the attack even when it refuses it, and that name tells them from archers.
+  let melee = false;
+  const swing = async args => {
+    const r = await send('battle_attack', args);
+    if (/^abl_melee_/.test(r.ability || '')) melee = true;
+    return !!r.ok;
   };
+  const attack = async e => (stat(me, 'strength') - stat(e, 'armor') <= 1 && await swing({ target: e.id, ability: 'armor' })) || swing({ target: e.id });
   const move = async t => !!(await send('battle_move', { x: t.x, y: t.y })).ok;
   for (const e of foes) {
     if (Date.now() > deadline) return end('out of time, ended');
-    const near = gap(foot(me), foot(e));
-    if (near >= min && near <= max && await attack(e)) return 'attacked';
-    const good = tiles.filter(t => { const g = gap(foot(me, t), foot(e)); return g >= min && g <= max; }).sort((a, b) => a.d - b.d);
+    if (await attack(e)) return 'attacked';      // the game judges the reach
+    const good = tiles.filter(t => { const g = gap(foot(me, t), foot(e)); return melee ? g === 1 : g >= min && g <= max; }).sort((a, b) => a.d - b.d);
     for (const t of good) {
       if (Date.now() > deadline) break;
       if (!await move(t)) continue;

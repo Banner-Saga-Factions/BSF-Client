@@ -9,3 +9,6 @@ build.log
 zeno-notes.md
 node_modules/
 logs/
+# What a mod host writes beside itself: player names and chat
+scripts/mod-host/transcript.jsonl
+scripts/mod-host/status.json

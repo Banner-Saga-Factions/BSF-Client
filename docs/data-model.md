@@ -40,7 +40,7 @@ Only two things are shared across every trio:
 - **The validation gate** — `EngineJsonDef.validateThrow` (`engine/def/EngineJsonDef.as:15-25`) checks
   a raw object against a Def's `schema` through a pluggable validator and throws `ArgumentError` if it
   doesn't match. That validator is wired at startup: `GameMainAir` sets it to a real JSON-schema
-  checker (`GameMainAir.as:147` → `EngineJsonDefImpl.validate`, built on the Frigga library), which
+  checker (`GameMainAir.as:151` → `EngineJsonDefImpl.validate`, built on the Frigga library), which
   logs every offending property. So **the `schema` blocks are enforced at load** — a malformed data
   file is caught with a clear error naming the bad field, not silently accepted.
 
@@ -52,7 +52,7 @@ the naming pattern with its own fields.
 ## 2. When the data loads
 
 Most game data loads **once, in a single batch at boot.** `GameConfig` builds a `DefWranglerWrangler`
-and queues the whole common data set onto it (`GameConfig.as:592-610`): character classes
+and queues the whole common data set onto it (`GameConfig.as:573-591`): character classes
 (`common/character/character_classes.json.z`, `:595`), prop/scenery classes, per-class stat costs, the
 starting roster, the battle scene list, sound, achievements, and battle triggers. One `wranglers.load()`
 kicks them all off; a single `complete` event says the game data is ready.

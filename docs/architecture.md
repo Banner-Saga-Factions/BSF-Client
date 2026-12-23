@@ -92,18 +92,18 @@ App code can still add to a symbol-linked panel after it loads, because the pane
 
 The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
 
-1. **CLI argument parsing.** `GameMainAir.parseArguments` (`GameMainAir.as:317–591`) walks `invokeArguments` in a single left-to-right pass. Recognized flags are always `--flag` or `--flag value` — space-separated, never `--flag=value` — and there are about 40 of them. The table below is the complete list, split into the one group where order matters and everything else, where it doesn't.
+1. **CLI argument parsing.** `GameMainAir.parseArguments` (`GameMainAir.as:327–601`) walks `invokeArguments` in a single left-to-right pass. Recognized flags are always `--flag` or `--flag value` — space-separated, never `--flag=value` — and there are about 40 of them. The table below is the complete list, split into the one group where order matters and everything else, where it doesn't.
 
    **Order matters here, and only here.** All six of these write the same single field, `runMode`. Each overwrites it unconditionally, so whichever flag appears **last** in the argument list wins — nothing on screen reports the overwrite. See [`driving-the-client.md`](./driving-the-client.md) → "The launch, in order" for a worked example, including a still-live bug in a hand-typed command that puts `--developer` after `--factions`.
 
    | Flag                | Effect                                                                                                                                                                                                |
    | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `--run_mode <name>` | Sets run mode directly by `RunMode` enum name — one of `DEVELOPER`, `KIOSK`, `BETA`, `FACTIONS`; no others are defined. (412–415)                                                                     |
-   | `--kiosk`           | Run mode → KIOSK — unattended-demo mode: auto-login, high matchmaking priority, skips the "ready" gate (see below). (416–419)                                                                         |
-   | `--beta`            | Run mode → BETA — behaviorally identical to FACTIONS (same field values, see below); also the default when no run-mode flag is given at all (`GameMainAir.as:46`). (420–423)                          |
-   | `--developer`       | Run mode → DEVELOPER — unlocks the debug console and every unit class for hire/promotion (see below). No script in `bsf-client` passes it anymore, and while all three of `bsf-server`'s `launch-game-*.ps1` scripts still do, each then cancels it with a later `--versus_start`; typed by hand it is still fully recognized. (424–427) |
-   | `--factions`        | Run mode → FACTIONS — the only value `startInFactions` (`GameMainAir.as:714`) treats as "reached the town." Every other value stops at the main menu. (533–536)                                       |
-   | `--versus_start`    | Run mode → FACTIONS **and** queues for a ranked match on arrival — one flag doing two jobs. (481–485)                                                                                                 |
+   | `--run_mode <name>` | Sets run mode directly by `RunMode` enum name — one of `DEVELOPER`, `KIOSK`, `BETA`, `FACTIONS`; no others are defined. (422–425)                                                                     |
+   | `--kiosk`           | Run mode → KIOSK — unattended-demo mode: auto-login, high matchmaking priority, skips the "ready" gate (see below). (426–429)                                                                         |
+   | `--beta`            | Run mode → BETA — behaviorally identical to FACTIONS (same field values, see below); also the default when no run-mode flag is given at all (`GameMainAir.as:47`). (430–433)                          |
+   | `--developer`       | Run mode → DEVELOPER — unlocks the debug console and every unit class for hire/promotion (see below). No script in `bsf-client` passes it anymore, and while all three of `bsf-server`'s `launch-game-*.ps1` scripts still do, each then cancels it with a later `--versus_start`; typed by hand it is still fully recognized. (434–437) |
+   | `--factions`        | Run mode → FACTIONS — the only value `startInFactions` (`GameMainAir.as:724`) treats as "reached the town." Every other value stops at the main menu. (543–546)                                       |
+   | `--versus_start`    | Run mode → FACTIONS **and** queues for a ranked match on arrival — one flag doing two jobs. (491–495)                                                                                                 |
 
    **What each run mode actually changes.** `RunMode` isn't just a label — each value is a bundle of five booleans (`engine/core/RunMode.as:11–17`) that other classes read directly:
 
@@ -122,49 +122,49 @@ The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
    - **`developer` (DEVELOPER only).** Unlocks several things at once:
      - `RunMode.isClassAvailable()` (`RunMode.as:39–66`) returns `true` for every unit class instead of checking a 16-class whitelist — the mead house (`GuiMeadHouse.as:392`), the promotion screen (`GuiPromotion.as:124`), and `PurchasableUnits.as:40` all call through this, so DEVELOPER mode can hire or promote into any class, not just the base 16.
      - The debug console's toggle button becomes visible (`ConsoleGui.as:770`) — without it, the console isn't reachable through the UI at all.
-     - Two console commands only run in this mode: `video <url>` force-plays an arbitrary cutscene (`GameConfig.as:1115–1122`), and `tt ...` spawns a tutorial tooltip on demand for testing placement (`GameConfig.as:1142–1162`).
+     - Two console commands only run in this mode: `video <url>` force-plays an arbitrary cutscene (`GameConfig.as:1096–1103`), and `tt ...` spawns a tutorial tooltip on demand for testing placement (`GameConfig.as:1123–1143`).
      - Cutscene playback gets extra keybindings — space to pause, arrows to seek (`VideoPage.as:44–52`).
 
-   This corrects an overly broad claim in project memory that `--developer` is inert: it has no effect on which screen the client lands on — that's controlled entirely by the `runMode == RunMode.FACTIONS` identity check at `GameMainAir.as:714`, and BETA/FACTIONS share identical field values so nothing above distinguishes them either — but it is a real, working "cheat mode" for unit access and a debug console, one that happens to also overwrite the run mode in a way that stops the client at the main menu if nothing sets it back to FACTIONS afterward.
+   This corrects an overly broad claim in project memory that `--developer` is inert: it has no effect on which screen the client lands on — that's controlled entirely by the `runMode == RunMode.FACTIONS` identity check at `GameMainAir.as:724`, and BETA/FACTIONS share identical field values so nothing above distinguishes them either — but it is a real, working "cheat mode" for unit access and a debug console, one that happens to also overwrite the run mode in a way that stops the client at the main menu if nothing sets it back to FACTIONS afterward.
 
    All other recognized flags write independent fields, so their order relative to each other and to the run-mode group above doesn't matter — with one narrower exception, marked † below.
 
    | Flag                                                  | Effect                                                                                                                                                         |
    | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `--server <url>`                                      | Overrides `serverHostsLive`/`serverHostsQa`. **No SWF edit needed** for a custom server. (381–385)                                                             |
-   | `--qa`                                                | Shorthand for `--server http://tbs-dev-qa.stoicstudio.com/`. (386–390)                                                                                         |
-   | `--version <vN>`                                      | Overrides reported build version. † (391–398)                                                                                                                  |
-   | `--assets <path>`                                     | Overrides asset root path. (399–403)                                                                                                                           |
-   | `--local_assets`                                      | Bare form of the above — points assets at the local `compile-assets` build output. (347–352)                                                                   |
-   | `--gui <path>`                                        | Overrides GUI asset root. (404–407)                                                                                                                            |
-   | `--party <names>`                                     | Force-load a specific party (testing). (408–410)                                                                                                               |
-   | `--reset_prefs`                                       | Resets saved local preferences. † (428–434)                                                                                                                    |
-   | `--debug`                                             | Turns on debug-level logging. (353–361)                                                                                                                        |
-   | `--mouse`                                             | Forces a software-rendered mouse cursor. (362–365)                                                                                                             |
-   | `--username <name[,name...]>`                         | Creates one game window per comma-separated name — the multi-window mechanism (see "Two players at once" in `driving-the-client.md`). (366–372)                |
-   | `--child <n[,n...]>`                                  | Multi-account-on-one-Steam index, one per window; applied after parsing finishes. (373–376)                                                                    |
-   | `--sound <true\|false>`                               | Enables/disables sound. (377–380)                                                                                                                              |
-   | `--steam <true\|false>`                               | Enables/disables real Steam auth; `false` substitutes a null stub. (546–549)                                                                                   |
-   | `--steam_id <id[,id...]>`                             | Overrides the Steam ID per window (bypasses real Steam auth); applied after parsing finishes. (554–557)                                                        |
-   | `--offline`                                           | Skips network auth entirely. (550–553)                                                                                                                         |
-   | `--fullscreen <true\|false>`                          | Sets the window's fullscreen state. Only the space-separated form is read — a bare `fullscreen=false` token matches nothing and is silently ignored. (537–541) |
-   | `--width <px>` / `--height <px>`                      | Resizes the window, keeping it anchored. (451–462)                                                                                                             |
-   | `--min_size <w> <h>`                                  | Sets a minimum window size (two values). (463–468)                                                                                                             |
-   | `--turn <secs[,...]>`                                 | Overrides the per-turn timer, one value per window. † (435–446)                                                                                                |
-   | `--versus_countdown <secs>`                           | Overrides the pre-battle countdown. (447–450)                                                                                                                  |
-   | `--versus_opponent <id[,...]>`                        | Forces a specific ranked opponent, one value per window (testing). † (469–480)                                                                                 |
-   | `--versus_scene <scene[,...]>`                        | Forces a specific battle scene, one value per window (testing). † (494–505)                                                                                    |
-   | `--combat <name[,...]>`                               | Forces a specific starting combat (testing). The comma list only bounds the loop — every window gets the whole unsplit string (`515`), unlike `--turn`, `--versus_opponent` and `--versus_scene`. † (506–518) |
-   | `--tourney <id>`                                      | Forces a tourney ID (testing). † (486–493)                                                                                                                     |
-   | `--saga <url[:happening]>` / `--happening <id>`       | Forces a saga/happening — single-player content, testing. (519–532)                                                                                            |
-   | `--tutorial`                                          | Forces the tutorial flag on. (574–577)                                                                                                                         |
-   | `--log_anim_events`                                   | Verbose animation-controller logging. (542–545)                                                                                                                |
-   | `--spritesheet <true\|false>`                         | Toggles spritesheet rendering. (558–561)                                                                                                                       |
-   | `--spritesheet_debug_render`                          | Debug-draws spritesheet bounds. (580–583)                                                                                                                      |
-   | `--new_music`                                         | Enables the newer music system. (584–587)                                                                                                                      |
-   | `--fmod_port <port>` / `--fmod_profile <true\|false>` | FMOD audio-engine tuning. (562–569)                                                                                                                            |
-   | `--debug_txn_immediate_finalize`                      | Skips transaction batching for immediate server-call finalization. (570–573)                                                                                   |
-   | `--miner`                                             | Recognized but does nothing — vestigial. (578)                                                                                                                 |
+   | `--server <url>`                                      | Overrides `serverHostsLive`/`serverHostsQa`. **No SWF edit needed** for a custom server. (391–395)                                                             |
+   | `--qa`                                                | Shorthand for `--server http://tbs-dev-qa.stoicstudio.com/`. (396–400)                                                                                         |
+   | `--version <vN>`                                      | Overrides reported build version. † (401–408)                                                                                                                  |
+   | `--assets <path>`                                     | Overrides asset root path. (409–413)                                                                                                                           |
+   | `--local_assets`                                      | Bare form of the above — points assets at the local `compile-assets` build output. (357–362)                                                                   |
+   | `--gui <path>`                                        | Overrides GUI asset root. (414–417)                                                                                                                            |
+   | `--party <names>`                                     | Force-load a specific party (testing). (418–420)                                                                                                               |
+   | `--reset_prefs`                                       | Resets saved local preferences. † (438–444)                                                                                                                    |
+   | `--debug`                                             | Turns on debug-level logging. (363–371)                                                                                                                        |
+   | `--mouse`                                             | Forces a software-rendered mouse cursor. (372–375)                                                                                                             |
+   | `--username <name[,name...]>`                         | Creates one game window per comma-separated name — the multi-window mechanism (see "Two players at once" in `driving-the-client.md`). (376–382)                |
+   | `--child <n[,n...]>`                                  | Multi-account-on-one-Steam index, one per window; applied after parsing finishes. (383–386)                                                                    |
+   | `--sound <true\|false>`                               | Enables/disables sound. (387–390)                                                                                                                              |
+   | `--steam <true\|false>`                               | Enables/disables real Steam auth; `false` substitutes a null stub. (556–559)                                                                                   |
+   | `--steam_id <id[,id...]>`                             | Overrides the Steam ID per window (bypasses real Steam auth); applied after parsing finishes. (564–567)                                                        |
+   | `--offline`                                           | Skips network auth entirely. (560–563)                                                                                                                         |
+   | `--fullscreen <true\|false>`                          | Sets the window's fullscreen state. Only the space-separated form is read — a bare `fullscreen=false` token matches nothing and is silently ignored. (547–551) |
+   | `--width <px>` / `--height <px>`                      | Resizes the window, keeping it anchored. (461–472)                                                                                                             |
+   | `--min_size <w> <h>`                                  | Sets a minimum window size (two values). (473–478)                                                                                                             |
+   | `--turn <secs[,...]>`                                 | Overrides the per-turn timer, one value per window. † (445–456)                                                                                                |
+   | `--versus_countdown <secs>`                           | Overrides the pre-battle countdown. (457–460)                                                                                                                  |
+   | `--versus_opponent <id[,...]>`                        | Forces a specific ranked opponent, one value per window (testing). † (479–490)                                                                                 |
+   | `--versus_scene <scene[,...]>`                        | Forces a specific battle scene, one value per window (testing). † (504–515)                                                                                    |
+   | `--combat <name[,...]>`                               | Forces a specific starting combat (testing). The comma list only bounds the loop — every window gets the whole unsplit string (`525`), unlike `--turn`, `--versus_opponent` and `--versus_scene`. † (516–528) |
+   | `--tourney <id>`                                      | Forces a tourney ID (testing). † (496–503)                                                                                                                     |
+   | `--saga <url[:happening]>` / `--happening <id>`       | Forces a saga/happening — single-player content, testing. (529–542)                                                                                            |
+   | `--tutorial`                                          | Forces the tutorial flag on. (584–587)                                                                                                                         |
+   | `--log_anim_events`                                   | Verbose animation-controller logging. (552–555)                                                                                                                |
+   | `--spritesheet <true\|false>`                         | Toggles spritesheet rendering. (568–571)                                                                                                                       |
+   | `--spritesheet_debug_render`                          | Debug-draws spritesheet bounds. (590–593)                                                                                                                      |
+   | `--new_music`                                         | Enables the newer music system. (594–597)                                                                                                                      |
+   | `--fmod_port <port>` / `--fmod_profile <true\|false>` | FMOD audio-engine tuning. (572–579)                                                                                                                            |
+   | `--debug_txn_immediate_finalize`                      | Skips transaction batching for immediate server-call finalization. (580–583)                                                                                   |
+   | `--miner`                                             | Recognized but does nothing — vestigial. (588)                                                                                                                 |
 
    † **A second, narrower order dependency.** Seven flags write straight into whatever window(s) exist _at the moment they're parsed_ — they don't wait for parsing to finish, and nothing remembers their values for a window built afterwards. In a multi-window launch (`--username a,b`) that means they need to come **after** `--username`, or the second window silently misses them. They split into two shapes: `--turn`, `--versus_opponent`, `--versus_scene` and `--combat` take one value per window and stop at the window count, while `--version`, `--tourney` and `--reset_prefs` apply a single value to every window that exists. `--child` and `--steam_id` don't have this problem — they're stored and applied to every window only after parsing finishes. Neither does `--debug`, which looks like it belongs in this group: it updates the windows that already exist (`356–360`) _and_ sets a lasting field (`355`) that `initWrapper` reads every time it builds a window (`246`, `253`), so a window created later still gets it. `--debug` works on either side of `--username`.
 
@@ -172,7 +172,7 @@ The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
 
    The `--server` mechanism remains the single most important takeaway for anyone running the client against a custom server: **it does not require a recompile**. See `bsf-server/misc/Findings-Client-ActionScript-Crossplay.md` ([local](../../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md)) Item 1.
 
-2. **Platform detection.** `GameMainAir.as:628–642` branches on `Capabilities.os`:
+2. **Platform detection.** `GameMainAir.as:638–652` branches on `Capabilities.os`:
 
    ```actionscript
    if (Capabilities.os.indexOf("Windows") == 0)      { /* Windows asset paths */ }
@@ -182,7 +182,7 @@ The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
 
    No iOS/Android branch exists. On mobile the `else` arm fires and the client logs `"UNSUPPORTED OS"` — mobile crossplay work needs to add those branches. See `bsf-server/misc/Findings-Client-ActionScript-Crossplay.md` ([local](../../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md)) Item 6.
 
-3. **`GameConfig.setupHosts()`.** `game/cfg/GameConfig.as:1222–1227`:
+3. **`GameConfig.setupHosts()`.** `game/cfg/GameConfig.as:1203–1208`:
 
    ```actionscript
    private function setupHosts() : void
@@ -194,7 +194,7 @@ The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
 
    This is the defalt — _unless_ `--server` was passed, which sets `serverOverridden = true` and replaces these.
 
-4. **`GameFsm` startup.** The top-level finite-state machine boots into `PreAuthState`, which calls Steam for an auth ticket (or the `overrideSteamId` bypass), then transitions through `LoginQueueState` → `AuthState` → `MainMenuState`. See [`subsystem-index.md`](./subsystem-index.md) → `game/session/states/`.
+4. **`GameFsm` startup.** The top-level finite-state machine boots into `PreAuthState`, which calls Steam for an auth ticket (or the `overrideSteamId` bypass), then moves to `AuthState` and on to `MainMenuState`. See [`subsystem-index.md`](./subsystem-index.md) → `game/session/states/`.
 
 ## Configuration hierarchy
 

@@ -93,11 +93,11 @@ reports arriving anywhere, so anything waiting for a landing message waits forev
 - Several arguments set the **same single run-mode value**, so whichever comes last wins. `--factions`
   sets it to FACTIONS; `--versus_start` sets it to FACTIONS *and* asks for the match search, so that one
   argument was quietly doing two jobs; `--developer` sets it to something else.
-- The mode decides `startInFactions` (`GameMainAir.as:714`), and `ReadyState` only enters the state
+- The mode decides `startInFactions` (`GameMainAir.as:724`), and `ReadyState` only enters the state
   that leads to the town when that is true. Otherwise it stops at the main menu.
 - **The rule is not about `--developer` in particular.** `startInFactions` is true only for FACTIONS, so
   *anything* else stops at the main menu — including the default, which is BETA when no mode argument is
-  given at all (`GameMainAir.as:46`). Passing no mode argument fails exactly like passing the wrong one.
+  given at all (`GameMainAir.as:47`). Passing no mode argument fails exactly like passing the wrong one.
 
 So the camp landing passes `--factions` and leaves `--versus_start` out. That is the whole fix.
 
@@ -510,6 +510,7 @@ necessarily labels much of its behaviour `[Inference]` from reading the decompil
 
 In 1,957 log lines the only errors were **three `#1508`** (the absent audio extension, expected) and
 **one `#2032`** — a news fetch reaching for `stoicstudio.com`, the original studio's long-dead server.
+Our build no longer makes that request (BSF-Custom-Server #377), so a new run should not show it.
 
 **No `#1009` and no `#1069`.** The known crash in the damage-preview overlay
 (`DamageFlagOverlay.onRender:74`, see `misc/Plan-Issue-12-Player-vs-AI-Public-Release.md` §3.1) did not

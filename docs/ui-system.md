@@ -36,7 +36,7 @@ near the end of this doc).
 
 **Neither root is Starling — and neither is anything else in the shipped client.** The SWF bundles the
 Starling GPU renderer, but it is **never started** (`new Starling` appears nowhere in the source, and
-`GameMainAir.as:64` declares an `s:Starling` field it never assigns). Everything renders on the **native
+`GameMainAir.as:65` declares an `s:Starling` field it never assigns). Everything renders on the **native
 Flash display list**: menus and the HUD through `GuiSprite`/`GuiBase`, and the isometric battle board and
 scenes through the **`as3isolib`** library (`BattleBoardView` builds an `as3isolib.display.IsoView`, itself
 a `flash.display.Sprite`). `[Inference]` Starling is compiled in but inert. (`architecture.md` → "Runtime
@@ -120,7 +120,7 @@ pages as the `GameFsm` moves between states.
   calls (`:90–109`) that name every state→page pair (the roster table below), plus `pageCtorFunc` (`:179`) which
   actually builds a page as `new PageClass(config)`. It also owns the overlays that sit *outside* the FSM
   routing (`:112–122`) — the marketplace and the story/war conversation popups. It is built once in
-  `GameWrapper` (`game/view/GameWrapper.as:153`) and stored on `GameConfig.pageManager` (`game/cfg/GameConfig.as:266`).
+  `GameWrapper` (`game/view/GameWrapper.as:153`) and stored on `GameConfig.pageManager` (`game/cfg/GameConfig.as:260`).
 - **`GamePage`** (`game/gui/GamePage.as:33`, `extends Page`) is the base every real screen extends. It adds the
   two things a game screen needs: **content loading** and **button wiring**.
   - `loadFullPageMovieClip(name)` (`:114`) asks the UI resource manager (`config.guiresman` — see

@@ -36,6 +36,7 @@ package
    import flash.utils.Timer;
    import game.cfg.GameConfig;
    import game.cfg.GameEnumInit;
+   import game.gui.PrivacyLine;
    import game.view.GameWrapper;
    import lib.engine.util.air.AirAppInfo;
    import starling.core.Starling;
@@ -100,6 +101,9 @@ package
       private var childs:Array;
       
       private var betaBuildText:TextField;
+      
+      // PATCH (#377): the privacy policy's address, above every page.
+      private var privacyLine:PrivacyLine;
       
       private var softwareMouse:Boolean = false;
       
@@ -206,13 +210,19 @@ package
                {
                   _loc2_.setSize(width,height);
                }
-               else
+               // PATCH (#377): placed below; this branch would stretch it over the whole window.
+               else if(_loc1_ != privacyLine)
                {
                   _loc1_.width = width;
                   _loc1_.height = height;
                }
                _loc3_++;
             }
+         }
+         // PATCH (#377)
+         if(privacyLine)
+         {
+            privacyLine.place(width,height);
          }
       }
       
@@ -780,6 +790,10 @@ package
                }
             });
          }
+         // PATCH (#377): added last, so it is above the pages and the SERVER bar. Every launch shows it.
+         privacyLine = new PrivacyLine(wrappers[0].logger);
+         privacyLine.place(this.width,this.height);
+         addChild(privacyLine);
       }
       
       private function parseParties(param1:String) : Vector.<Vector.<String>>

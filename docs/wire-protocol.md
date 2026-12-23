@@ -24,7 +24,7 @@ Three things determine the final URL:
 2. **`credentials.urlCred`** — `"/" + sessionKey` (`Credentials.as:133–136`). Appended to every authenticated path. Login is the exception: it sends `"/" + protocolVersion` (currently `"/11"`) instead, because there is no session yet.
 3. **Per-call suffix** — a few routes add more segments (e.g. `services/session/steam/overlay{urlCred}/{flag}`).
 
-Final form: `<hostUrl>/services/<path><urlCred>[/<suffix>]`. The `<hostUrl>` is set by `GameConfig.setupHosts()` (`game/cfg/GameConfig.as:1222`) or overridden by `--server` (see [`architecture.md`](./architecture.md) → "Boot sequence").
+Final form: `<hostUrl>/services/<path><urlCred>[/<suffix>]`. The `<hostUrl>` is set by `GameConfig.setupHosts()` (`game/cfg/GameConfig.as:1203`) or overridden by `--server` (see [`architecture.md`](./architecture.md) → "Boot sequence").
 
 ## Auth
 
@@ -40,7 +40,7 @@ Final form: `<hostUrl>/services/<path><urlCred>[/<suffix>]`. The `<hostUrl>` is 
    - Uses the `overrideSteamId` bypass — sets `steamAuthTicket = "override-authticket"`, or
    - in our build, when neither gives a usable proof, asks the player whether to sign in through Discord instead of waiting forever, and goes straight there when Discord is the saved choice — see *Discord sign-in* below.
 2. **`credentials.commit()`** dispatches `Credentials.EVENT_COMMITTED`. The state listens and on a valid `Credentials` transitions to `StatePhase.COMPLETED`.
-3. **`GameFsm`** advances to `LoginQueueState` → `AuthState`, which constructs an `AuthTxn` with the credentials.
+3. **`GameFsm`** advances straight to `AuthState` (`registerTransition(PreAuthState,AuthState,1)`; `LoginQueueState` exists but nothing leads to it), which constructs an `AuthTxn` with the credentials.
 4. **`AuthTxn`** POSTs the body at lines 17–26 to `services/auth/login/11`. On 200, `handleJsonResponseProcessing` (lines 31–59) writes the response fields back into `credentials`.
 5. **`credentials.sessionKey = ...`** at line 52 (the line comment explicitly says `set session key last`) is the gate — Credentials becomes `valid` once both `sessionKey` and `userId` are set, fires `EVENT_COMMITTED` again, and `AuthState` transitions to the main-menu lifecycle.
 

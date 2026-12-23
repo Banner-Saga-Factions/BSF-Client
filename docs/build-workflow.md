@@ -154,7 +154,7 @@ Sound is the one subsystem that routinely runs in a **degraded** (reduced-capabi
 | `FmodSoundDriver` | `air/fmod/ane/FmodSoundDriver.as:20` | The real thing. It reaches the native FMOD audio engine through an **ANE** (AIR Native Extension — a bundle of native OS code an AIR app can call into), opening the extension by id (`CONTEXT_ID = "air.fmod.ane.FmodContext"`, `:23`) via `ExtensionContext.createExtensionContext` (`:284`). |
 | `NullSoundDriver` | `engine/sound/NullSoundDriver.as:9` | A silent stand-in. Every method is a no-op — `init()` just returns `true` (`:74`) and events play nothing. The game runs normally, minus sound. |
 
-**Which driver you get is decided at startup, and it can downgrade silently.** `GameMainAir.as:163` hardcodes `FmodSoundDriver` as the intended driver (`new GameWrapper(0, appInfo, FmodSoundDriver, false)`); that class is threaded through `GameWrapper` (`:89`) into `GameConfig.soundDriverClazz` (`:287`) and handed to `FmodSoundSystem.init` (`engine/sound/config/FmodSoundSystem.as:74`). `init` **tries** to build the FMOD driver and, if anything goes wrong, quietly falls back — the `if (!driver)` branch (`:96–99`) constructs a `NullSoundDriver` instead and carries on. Three things trigger the fallback:
+**Which driver you get is decided at startup, and it can downgrade silently.** `GameMainAir.as:167` hardcodes `FmodSoundDriver` as the intended driver (`new GameWrapper(0, appInfo, FmodSoundDriver, false)`); that class is threaded through `GameWrapper` (`:89`) into `GameConfig.soundDriverClazz` (`:281`) and handed to `FmodSoundSystem.init` (`engine/sound/config/FmodSoundSystem.as:74`). `init` **tries** to build the FMOD driver and, if anything goes wrong, quietly falls back — the `if (!driver)` branch (`:96–99`) constructs a `NullSoundDriver` instead and carries on. Three things trigger the fallback:
 
 - **Sound is disabled** — `init` skips the FMOD attempt entirely.
 - **The ANE is absent or won't load** — constructing `FmodSoundDriver` throws, and the `catch` nulls the driver.
@@ -192,10 +192,10 @@ properly, which is why they are worked around from outside it. **Our rebuilt cli
 fault of its own, unrelated to these two** — [BSF-Client#51](https://github.com/Banner-Saga-Factions/BSF-Client/issues/51), and
 [`driving-the-client.md`](./driving-the-client.md) §1.
 
-*Technical.* View 0 is constructed with `FmodSoundDriver` (`GameMainAir.as:163`); ordinals 1 and up
-are constructed with `NullSoundDriver` in the `else` branch of `initWrapper` (`:246`). `--sound false`
-is applied per view in the startup loop (`:733`) and reaches the sound system as the `enabled` flag
-`GameConfig.soundSetup` sets (`game/cfg/GameConfig.as:626`), so `FmodSoundSystem.init` skips its
+*Technical.* View 0 is constructed with `FmodSoundDriver` (`GameMainAir.as:167`); ordinals 1 and up
+are constructed with `NullSoundDriver` in the `else` branch of `initWrapper` (`:256`). `--sound false`
+is applied per view in the startup loop (`:743`) and reaches the sound system as the `enabled` flag
+`GameConfig.soundSetup` sets (`game/cfg/GameConfig.as:607`), so `FmodSoundSystem.init` skips its
 `if(enabled)` block (`:77`) and takes the same `if (!driver)` branch (`:96–99`) as any other
 fallback. The scripts are `bsf-server/launch-game-2p.ps1` and `launch-game-2p-quickbattle.ps1`; both
 carry the same two workarounds.
@@ -363,7 +363,7 @@ You don't need to rebuild anything. Pass `--server` as a launch argument to the 
 & "C:\Program Files (x86)\The Banner Saga Factions\TheBannerSagaFactions.exe" --server "http://localhost:8080/"
 ```
 
-This overrides `serverHostsLive` in `GameMainAir.as:381–385`. The rest of the build pipeline is only needed if you're actually patching `.as` code. See [`architecture.md`](./architecture.md) → "Configuration hierarchy" and [`wire-protocol.md`](./wire-protocol.md).
+This overrides `serverHostsLive` in `GameMainAir.as:391–395`. The rest of the build pipeline is only needed if you're actually patching `.as` code. See [`architecture.md`](./architecture.md) → "Configuration hierarchy" and [`wire-protocol.md`](./wire-protocol.md).
 
 ## Related reading
 

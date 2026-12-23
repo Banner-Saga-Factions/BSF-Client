@@ -1,7 +1,5 @@
 # Wire protocol (client side)
 
-## Co-Authored-By: Claude <noreply@anthropic.com>
-
 The client side of every `/services/*` route except the three in-app-purchase ones (`iap/...`) — which AS3 class issues the request, what fields go on the wire, which class consumes the response.
 
 This is the opposite-direction mirror of `bsf-server/docs/protocol-cross-reference.md` ([local](../../bsf-server/docs/protocol-cross-reference.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md)), which maps the same routes to their Java handlers. The two docs are linked route-by-route in the tables below.
@@ -229,3 +227,5 @@ If any new route is added to the client without a corresponding server entry, th
 - `bsf-server/docs/ARCHITECTURE.md` ([local](../../bsf-server/docs/ARCHITECTURE.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/ARCHITECTURE.md)) → "Endpoint Transport Map" — server-side classification of every route as direct / long-poll / plaintext-body.
 - `bsf-server/docs/gameFlow.md` ([local](../../bsf-server/docs/gameFlow.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/gameFlow.md)) — battle-lifecycle prose (server side).
 - [`subsystem-index.md`](./subsystem-index.md) — all Txn classes listed with package paths.
+
+Drafted with Claude (Anthropic); reviewed by Richard Leyba Tejada.

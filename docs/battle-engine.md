@@ -1,7 +1,5 @@
 # Battle engine (client side)
 
-## Co-Authored-By: Claude <noreply@anthropic.com>
-
 How the client runs a battle: the FSM that drives both players' lockstep turns, the board model that tracks every entity, the entity-ID format that _must match_ between clients, and the DJB hash that guarantees lockstep.
 
 This doc covers the **client** side. The server's authoritative battle state and endgame logic live in `bsf-server/src/services/battle/Battle.ts` ([local](../../bsf-server/src/services/battle/Battle.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/services/battle/Battle.ts)) — see `bsf-server/docs/gameFlow.md` ([local](../../bsf-server/docs/gameFlow.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/gameFlow.md)) and `bsf-server/docs/ARCHITECTURE.md` → "3. Battle Service" ([local](../../bsf-server/docs/ARCHITECTURE.md#3-battle-service-srcservicesbattle) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/ARCHITECTURE.md#3-battle-service-srcservicesbattle)).
@@ -242,3 +240,5 @@ If `hashStr` differs between clients, walk the per-entity lines until you find t
 - `bsf-server/docs/dataStructures.md` ([local](../../bsf-server/docs/dataStructures.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/dataStructures.md)) — wire-format DTOs (some battle messages are WIP).
 - `bsf-server/misc/Findings-Client-ActionScript-Crossplay.md` ([local](../../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md)) Items 4–5 — entity IDs, DJB hash, long-poll behavior.
 - [`reference-codebases.md`](./reference-codebases.md) — why battle code is read from `client-decompiled-as3` and not `client-2013-as3`.
+
+Drafted with Claude (Anthropic); reviewed by Richard Leyba Tejada.

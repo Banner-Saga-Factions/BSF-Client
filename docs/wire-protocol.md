@@ -1,8 +1,6 @@
 # Wire protocol (client side)
 
-## Co-Authored-By: Claude <noreply@anthropic.com>
-
-The client side of every `/services/*` route — which AS3 class issues the request, what fields go on the wire, which class consumes the response.
+The client side of every `/services/*` route except the three in-app-purchase ones (`iap/...`) — which AS3 class issues the request, what fields go on the wire, which class consumes the response.
 
 This is the opposite-direction mirror of `bsf-server/docs/protocol-cross-reference.md` ([local](../../bsf-server/docs/protocol-cross-reference.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md)), which maps the same routes to their Java handlers. The two docs are linked route-by-route in the tables below.
 
@@ -33,7 +31,7 @@ Final form: `<hostUrl>/services/<path><urlCred>[/<suffix>]`. The `<hostUrl>` is 
 | Route                                         | Client class                        | Method | Notes                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------------- | ----------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `POST /services/auth/login/{protocolVersion}` | `game/session/actions/AuthTxn.as`   | POST   | Body: `{username, password, child_number, steam_id, steam_auth_ticket, display_name, client_config}` (lines 17–26). Response sets `credentials.userId`, `vbb_name`, `displayName`, `sessionKey`, `buildNumber` (lines 47–56). Server side: `protocol-cross-reference.md` → Auth ([local](../../bsf-server/docs/protocol-cross-reference.md#auth) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md#auth)). |
-| `POST /services/auth/logout{urlCred}`         | `game/session/actions/LogoutTxn.as` | POST   | Body: `{steam_id, steam_ticket}`; the second is the Steam proof. The urlCred carries the session.                                                                                                                                                                                                                                                                                              |
+| `POST /services/auth/logout{urlCred}`         | `game/session/actions/LogoutTxn.as` | POST   | Body: `{steam_id, steam_ticket}` (`LogoutTxn.as:15–18`). `steam_ticket` is the Steam proof. Neither the 2013 server nor ours reads the body — the urlCred carries the session.                                                                                                                                                                                                     |
 
 ### Login flow walkthrough
 
@@ -55,13 +53,13 @@ The `"11"` in `/services/auth/login/11` is the **protocol version** (`credential
 | Route                                      | Client class                                   | Method                                                      |
 | ------------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------- |
 | `GET /services/account/info{urlCred}`      | `game/session/actions/AccountInfoTxn.as`       | GET                                                         |
-| `POST /services/account/tutorial{urlCred}` | `game/session/actions/TutorialCompletedTxn.as` | POST — empty body. **Currently 404 on `bsf-server`** (M3a). |
+| `POST /services/account/tutorial{urlCred}` | `game/session/actions/TutorialCompletedTxn.as` | POST — empty body.                                          |
 
 `AccountInfoTxn` is the source of truth for the client's roster, party, currency, daily-login state, and purchasable units. It does **not** carry the friends list — `AccountInfoDefVars` has no such field, and friends arrive on the long poll as `tbs.srv.data.FriendsData`. See `bsf-server/docs/dataStructures.md` ([local](../../bsf-server/docs/dataStructures.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/dataStructures.md)) → `AccountInfoData`.
 
 ## Roster
 
-All under `services/roster/...{urlCred}`. All POST.
+All under `services/roster/...{urlCred}`. All POST except `GET services/roster/parties`, which lists the saved parties.
 
 | Route                                         | Client class                                               |
 | --------------------------------------------- | ---------------------------------------------------------- |
@@ -71,9 +69,12 @@ All under `services/roster/...{urlCred}`. All POST.
 | `services/roster/unit/rename`                 | `RenameUnitTxn.as`                                         |
 | `services/roster/unit/retire`                 | `RetireRosterUnitTxn.as`                                   |
 | `services/roster/unit/stats/purchase`         | `PurchaseStatsTxn.as`                                      |
-| `services/roster/unit/stats/reset`            | `ResetStatsTxn.as`                                         |
-| `services/roster/unit/variation{urlCred}/{unit_id}/{variation}/{lobby_id}` | `UnitVariationTxn.as` — **n/a on `bsf-server`** (no route). The session key is **not** last here. The trailing part is the **lobby id**, which the 2013 server used to tell the other player in the room that the unit had changed appearance. A player who is not in a room still sends a real number here — the client falls back to a personal lobby keyed to the player's own id — so do **not** expect `0` for the solo case, even though `0` is what the 2013 server treated as "no room to notify". |
+| `services/roster/unit/stats/reset`            | `ResetStatsTxn.as` — nothing in the shipped game sends it: its only caller, `FactionsLegend.setStatsToMinimum` (`FactionsLegend.as:198`), is never called. BSF-Custom-Server #418 proposes removing the route. |
+| `services/roster/unit/variation{urlCred}/{unit_id}/{variation}/{lobby_id}` | `UnitVariationTxn.as` — served by `bsf-server` since 2026-08-29. The session key is **not** last here, so the server's session check matches this exact address shape to find it. The trailing part is the **lobby id**, which the 2013 server used to tell the other player in the room that the unit had changed appearance. A player who is not in a room still sends a real number here — the client falls back to a personal lobby keyed to the player's own id — so do **not** expect `0` for the solo case, even though `0` is what the 2013 server treated as "no room to notify". |
 | `services/roster/unlock`                      | `RosterRowUnlockTxn.as`                                    |
+| `GET services/roster/parties`                 | none — server only; the game has no buttons yet (#91)      |
+| `POST services/roster/parties/save`           | none — server only; the game has no buttons yet (#91)      |
+| `POST services/roster/parties/delete`         | none — server only; the game has no buttons yet (#91)      |
 
 Server side: `protocol-cross-reference.md` → Roster ([local](../../bsf-server/docs/protocol-cross-reference.md#roster) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md#roster)).
 
@@ -86,12 +87,14 @@ All under `services/battle/...{urlCred}`. All POST. Server side: `protocol-cross
 | `services/battle/ready`     | `BattleTxnStartSend.as`     | `BattleStateInit`                            |
 | `services/battle/deploy`    | `BattleTxnDeploySend.as`    | `BattleStateDeploy`                          |
 | `services/battle/sync`      | `BattleTxnTurnInitSend.as`  | `BattleStateNextTurn`                        |
-| `services/battle/query`     | `BattleTxnQuery.as`         | Various — read-only state probe              |
+| `services/battle/query`     | `BattleTxnQuery.as`         | `BattleStateTurnRemote` only, when the opponent's turn clock has run out (`BattleStateTurnRemote.as:119`) |
 | `services/battle/move`      | `BattleTxnMoveSend.as`      | `BattleStateTurnLocal`                       |
 | `services/battle/action`    | `BattleTxnActionSend.as`    | `BattleStateTurnLocal`                       |
-| `services/battle/killed`    | `BattleTxnKillSend.as`      | `BattleStateTurnLocal` (after a kill)        |
-| `services/battle/exit`      | `BattleTxnExitSend.as`      | `BattleStateFinished` / `BattleStateAborted` |
-| `services/battle/surrender` | `BattleTxnSurrenderSend.as` | `BattleStateSurrender`                       |
+| `services/battle/killed`    | `BattleTxnKillSend.as`      | Not a state: `BattleFsm`, whenever a unit dies, in both players' games (`BattleFsm.as:155–179`) |
+| `services/battle/exit`      | `BattleTxnExitSend.as`      | Anything that calls `BattleFsm.exitBattle` (`BattleFsm.as:566–578`): leaving the result screen (`ScenePageBattleHandler.as:288`), `BattleFsm.cleanup` (`BattleFsm.as:181–201`) and `BattleStateError` (`BattleStateError.as:25`) |
+| `services/battle/surrender` | `BattleTxnSurrenderSend.as` | `BattleStateSurrender` (`BattleStateSurrender.as:27`), `VersusCancelState` (`VersusCancelState.as:35`) and `BattleFsm.cleanup` (`BattleFsm.as:196`) |
+
+`killed`, `exit` and `surrender` from `BattleFsm` are sent only in online battles.
 
 The battle FSM transition graph and message bodies are documented in [`battle-engine.md`](./battle-engine.md).
 
@@ -100,16 +103,16 @@ The battle FSM transition graph and message bodies are documented in [`battle-en
 | Route                               | Client class                                  |
 | ----------------------------------- | --------------------------------------------- |
 | `POST /services/vs/start{urlCred}`  | `VersusStartMatchTxn.as`                      |
-| `POST /services/vs/cancel{urlCred}` | `VersusCancelTxn.as` — body: `{match_handle}` |
+| `POST /services/vs/cancel{urlCred}` | `VersusCancelTxn.as` — body: `{match_handle}`, always `0`: the game clears its search number before it sends the cancel (`VersusFindMatchState.as:95,103`) |
 
-Server side: `protocol-cross-reference.md` → Versus / queue ([local](../../bsf-server/docs/protocol-cross-reference.md#versus--queue) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md#versus--queue)). Matchmaking math is still M2 on the server side — see `bsf-server/misc/Plan-Integrate-Original-Stoic-Server.md` ([local](../../bsf-server/misc/Plan-Integrate-Original-Stoic-Server.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Plan-Integrate-Original-Stoic-Server.md)).
+Server side: `protocol-cross-reference.md` → Versus / queue ([local](../../bsf-server/docs/protocol-cross-reference.md#versus--queue) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md#versus--queue)). The original's matchmaking math (the widening power and rating windows) was ported to the server on 2026-05-21 (milestone M2).
 
 ## Game (long-poll + misc)
 
 | Route                                       | Client class               | Method | Notes                                                                  |
 | ------------------------------------------- | -------------------------- | ------ | ---------------------------------------------------------------------- |
 | `GET /services/game{urlCred}`               | `engine/session/TxnGet.as` | GET    | **The long-poll.** See "Long-poll mechanics" below.                    |
-| `POST /services/game/leaderboards{urlCred}` | `LeaderboardsTxn.as`       | POST   | Server returns static `data/lboard.json` today.                        |
+| `POST /services/game/leaderboards{urlCred}` | `LeaderboardsTxn.as`       | POST   | Built from the database on every request: live players are merged into the historical names in the static `data/lboard.json` (BSF-Custom-Server #84). |
 | `POST /services/game/location{urlCred}`     | `GameLocationTxn.as`       | POST   | Reports which screen the player is on — saga camp, town, and the battle screen, including an offline practice battle. |
 
 ### Long-poll mechanics
@@ -134,7 +137,7 @@ Key constants and behaviors:
     `500` is re-sent silently — for the kinds of request that opt in, which is not all of them.
 - **`setPollTimeRequirement(id, ms)`** — any subsystem can register a tighter poll. The minimum across all registrants wins (`resetPollTime`). During an **online** battle, `BattleFsm.startFsm` registers `1000` ms, dropping the gap from 3 s to 1 s, and each turn boundary registers a tighter `700` ms. Both registrations are skipped when the battle is offline, so an offline practice battle keeps the 3 s default.
 
-> **How long does the server hold it?** `bsf-server` holds **5 s** (`bsf-server/src/services/game.ts:98`). An earlier version of this doc said "up to 10 s", inherited from `Findings-Client-ActionScript-Crossplay.md` ([local](../../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md)) Item 5 — that figure describes the **original 2013 Stoic server**, not ours. Server-side detail: `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R7–R9.
+> **How long does the server hold it?** `bsf-server` holds **5 s** (`bsf-server/src/services/game.ts:98`). An earlier version of this doc said "up to 10 s", inherited from `Findings-Client-ActionScript-Crossplay.md` ([local](../../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md)) Item 5. That figure is not ours, and it does not describe the original 2013 Stoic server either: the original answered the poll **at once** with whatever was waiting (`MsgSystem.getResponse`), and 300 ms was only the longest it would spend collecting those messages. Server-side detail: `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R7–R9.
 
 **What "the server pushes data" actually means:** the server holds an open GET, and when it has data to deliver it writes the response and closes. The client decodes the JSON array, hands each entry to a registered handler keyed on a `type` discriminator (`BattleCreateData`, `MatchCreated`, `BattleFinishedData`, etc. — see `bsf-server/docs/dataStructures.md` ([local](../../bsf-server/docs/dataStructures.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/dataStructures.md))), then immediately fires a new GET. Server side: `pushData()` in `bsf-server/src/services/auth/auth.ts`.
 
@@ -171,7 +174,7 @@ All eight lobby routes are implemented on both sides — server side, `bsf-serve
 
 | Route                                                  | Client class                                     | Notes                                                                                                                                                  |
 | ------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST /services/session/steam/overlay{urlCred}/{flag}` | `game/session/actions/SessionSteamOverlayTxn.as` | The `{flag}` is `true` or `false` (Steam overlay opened/closed). Server side: special-cased no-op pass-through allowlist in `bsf-server/src/index.ts` ([local](../../bsf-server/src/index.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/index.ts)). |
+| `POST /services/session/steam/overlay{urlCred}/{flag}` | `game/session/actions/SessionSteamOverlayTxn.as` | The `{flag}` is `true` or `false` (Steam overlay opened/closed). Server side: special-cased no-op pass-through allowlist in `bsf-server/src/app.ts` ([local](../../bsf-server/src/app.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/app.ts)). |
 
 ## Tournament (server M7+)
 
@@ -210,15 +213,13 @@ The key is kept out of the game's log (both requests mark their replies as handl
 
 ## Counting / sanity check
 
-Every `/services/*` route in this doc has a matching row in `bsf-server/docs/protocol-cross-reference.md` ([local](../../bsf-server/docs/protocol-cross-reference.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md)), with three exceptions:
+Every `/services/*` route in this doc has a matching row in `bsf-server/docs/protocol-cross-reference.md` ([local](../../bsf-server/docs/protocol-cross-reference.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md)), with one exception:
 
-- `roster/unit/variation` — client has it, server does not (n/a).
-- `account/tutorial` — client has it, server does not (M3a).
 - `tourney/join` — client has it, server does not (M7+).
 
-If any new route is added to the client without a corresponding server entry — or vice versa — that's a wire-protocol break.
+If any new route is added to the client without a corresponding server entry, that's a wire-protocol break. The other way round can be deliberate: the three saved-parties routes exist on the server only, until the game gets its buttons (#91).
 
-> ⚠ **A missing route does not fail quietly — it fails forever.** **Twenty-five concrete kinds of request, across thirty routes**, re-send on failure (the full list is in [`mod-bridge.md`](./mod-bridge.md) → "The HTTP tap"), and `HttpAction.canRetry` re-sends on response code `0`, `404`, or `>= 500` with **no attempt cap**, every 1–2 s. So a route the client knows and the server answers `404` puts the client in a permanent re-send loop for the life of the process. Of the three gaps above, **`tourney/join` does exactly this** — its session key is the last path segment, so it passes the server's session check and then matches no route. `roster/unit/variation` escapes only by accident: its session key is the **fourth** segment once the `/services` prefix has been stripped — the form the server's own check sees — and the **fifth** as the client sends it (`/services/roster/unit/variation/{key}/{unit_id}/{variation}/{lobby_id}`). So the server rejects it with `403` first, and `403` is not re-sent. `account/tutorial` is safe because `TutorialCompletedTxn` does not opt into re-sending. The server-side rule this implies — never answer a permanent "no" with `404` or `5xx` — is tracked in BSF-Custom-Server #164 and written up in `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R10.
+> ⚠ **A route answered with `404` does not fail quietly — it fails forever.** **Twenty-five concrete kinds of request, across thirty routes**, re-send on failure (the full list is in [`mod-bridge.md`](./mod-bridge.md) → "The HTTP tap"), and `HttpAction.canRetry` re-sends on response code `0`, `404`, or `>= 500` with **no attempt cap**, every 1–2 s. So a route the client knows and the server answers `404` puts the client in a permanent re-send loop for the life of the process. That is why `bsf-server` answers an address it has not built — today `tourney/join` and the three in-app-purchase routes (`iap/init`, `iap/info`, `iap/finalize`) — with `400`, which the game does not re-send (`bsf-server/src/app.ts`, BSF-Custom-Server #164). The server-side rule this implies — never answer a permanent "no" with `404` or `5xx` — is written up in `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R10.
 
 ## Related reading
 
@@ -226,3 +227,5 @@ If any new route is added to the client without a corresponding server entry —
 - `bsf-server/docs/ARCHITECTURE.md` ([local](../../bsf-server/docs/ARCHITECTURE.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/ARCHITECTURE.md)) → "Endpoint Transport Map" — server-side classification of every route as direct / long-poll / plaintext-body.
 - `bsf-server/docs/gameFlow.md` ([local](../../bsf-server/docs/gameFlow.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/gameFlow.md)) — battle-lifecycle prose (server side).
 - [`subsystem-index.md`](./subsystem-index.md) — all Txn classes listed with package paths.
+
+Drafted with Claude (Anthropic); reviewed by Richard Leyba Tejada.

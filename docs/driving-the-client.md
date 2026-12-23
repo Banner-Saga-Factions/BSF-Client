@@ -430,7 +430,7 @@ which player cannot be read off the number. Identify a file by looking inside it
 and who wrote it, player names in server messages, the Windows user name and most of the Steam ID are replaced
 by markers such as `[session key]`, `[redacted]`, `[user folder]` and `[Steam ID ending 1234]`. A marker is not a fault. Account
 numbers stay, because two players' logs of one battle are matched by them. A new log line must not print a
-chat line or a player's name inside an ordinary sentence: the cleaning knows field names and shapes, not
+player's chat line or name inside an ordinary sentence: the cleaning knows field names and shapes, not
 meaning. The rules are in `src/engine/core/logging/LogPrivacy.as`; test them without the game with
 `node --test tests/log-privacy.test.js`.
 

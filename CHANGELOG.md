@@ -17,14 +17,15 @@ Players share the game's log when they report a bug, and it held things nobody s
 that proves you are signed in, what you and others wrote in chat and who wrote it, your full Steam ID,
 and your Windows user name inside folder paths. Those are now left out or replaced by a marker such as
 `[session key]`. A Steam ID keeps its last four digits. Player numbers stay, because two players' logs
-of the same broken battle are matched by them. Signing in, chat and battles work as before; only the
+of the same broken battle are matched by them; for a Steam player that number can be turned back into
+the Steam ID. Signing in, chat and battles work as before; only the
 log's text changed. Logs made by earlier versions still hold all of this, so don't share an old one
 without removing it.
 
 *Technical:* every log line goes through `Logger.as`, which now cleans it with the new `LogPrivacy.as`.
 That reuses the mod bridge's list of secret fields and adds chat text and player names. The lines in
 `Credentials.as`, `AuthTxn.as`, `LogoutTxn.as`, `Chat.as` and `AuthState.as` that printed a key, a name
-or a message no longer do. The mod bridge also hides the Steam proof in the sign-out request
+or a player's message no longer do. The mod bridge also hides the Steam proof in the sign-out request
 (`steam_ticket`) and the session key in web addresses. New test: `tests/log-privacy.test.js`. Issues #64
 and #95.
 

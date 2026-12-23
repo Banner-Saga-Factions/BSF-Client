@@ -21,8 +21,8 @@ package engine.core.logging
     * What it leaves on purpose: account numbers and unit ids. Two players' logs of one broken
     * battle are matched by them (docs/battle-engine.md, "Common desync patterns").
     *
-    * LIMIT: it knows field names and shapes, not meaning. A chat line or a name glued into an
-    * ordinary sentence passes, so a new log line must not print one.
+    * LIMIT: it knows field names and shapes, not meaning. A player's chat line or name glued into
+    * an ordinary sentence passes, so a new log line must not print one.
     *
     * tests/log-privacy.test.js runs this source as JavaScript with the type labels removed. Keep
     * to what both languages share: no `for each`, no `as`, no Vector, no Dictionary.

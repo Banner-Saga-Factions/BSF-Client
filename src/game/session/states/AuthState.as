@@ -38,7 +38,8 @@ package game.session.states
             return;
          }
          action = new AuthTxn(credentials,config.client_language,authCallbackHandler,config.logger);
-         logger.info("AuthState AUTHENTICATING " + communicator.hostUrl + ", " + credentials.vbb_name + ": " + credentials.childNumber + " steam=" + credentials.steamId);
+         // PATCH (#95): without the account name. Logger shortens the Steam ID.
+         logger.info("AuthState AUTHENTICATING " + communicator.hostUrl + ", child " + credentials.childNumber + " steam=" + credentials.steamId);
          action.send(communicator);
       }
       

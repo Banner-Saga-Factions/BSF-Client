@@ -3,6 +3,7 @@ package game.session.states
    import engine.core.fsm.StateData;
    import engine.core.http.HttpCommunicator;
    import engine.core.logging.ILogger;
+   import engine.core.logging.LogPrivacy;
    import engine.session.Credentials;
    import flash.display.DisplayObject;
    import flash.events.TimerEvent;
@@ -217,6 +218,7 @@ package game.session.states
             return;
          }
          key = txn.key;
+         LogPrivacy.protect(key,"[Discord key]");
          code = txn.code;
          pageUrl = txn.pageUrl;
          logger.info("DiscordSignIn hand-off " + code + " started; opening " + pageUrl);

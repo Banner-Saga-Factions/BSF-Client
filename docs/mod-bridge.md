@@ -120,7 +120,7 @@ Plus one public flag, `spectatorMode` (`:105`), set by the built-in `set_spectat
   launch is logged. Treat the file as you would the program itself. There is no sandbox and none is
   claimed.
 - **When it starts.** Lazily, **the first time the game talks to the server** — the HTTP tap calls
-  `ensureStarted` on the first transaction (`HttpAction.as:140`). No server traffic, no host.
+  `ensureStarted` on the first transaction (`HttpAction.as:141`). No server traffic, no host.
 - **If it crashes.** The bridge restarts it, up to **three times** (`MAX_RESTARTS = 3`, `:73`;
   `onExit`, `:667-700`); after that it gives up and goes quiet. A host that stayed up for a minute
   counts as a clean run and **resets that budget**, so three unrelated blips hours apart no longer
@@ -461,8 +461,8 @@ and a half-built move is put back where it started, so the turn is exactly as it
 
 The bridge is wired into the client's HTTP layer so a host can **observe all server traffic** without
 touching each individual action. `HttpAction` copies every outbound request (`doSend` →
-`emitHttpRequest`, `HttpAction.as:141`) and every raw response (`onResponseReceived` →
-`emitHttpResponse`, `:253`) to the host. This is the firehose a combat log, a replay recorder, or a
+`emitHttpRequest`, `HttpAction.as:142`) and every raw response (`onResponseReceived` →
+`emitHttpResponse`, `:255`) to the host. This is the firehose a combat log, a replay recorder, or a
 live overlay reads from.
 
 **Gotcha — a re-sent request is copied more than once.** `doSend` is also the re-send path, so a
@@ -506,16 +506,23 @@ public so future input-gating (e.g. suppressing a spectator's battle actions) ca
 
 ## 8. What the host can and cannot see
 
-**Secrets are removed before anything is sent.** Five field names are stripped wherever they appear, in
+**Secrets are removed before anything is sent.** Six field names are stripped wherever they appear, in
 either direction, and their values replaced with `[redacted]`:
 
 | Field | Where it used to escape |
 | ----- | ----------------------- |
 | `password` | the login request |
 | `steam_auth_ticket` | the login request |
+| `steam_ticket` | the sign-out request: the Steam proof again, under another name (hidden since #95) |
 | `session_key` | the login reply |
 | `steamCredentials` | the login reply |
 | `key` | the Discord hand-off reply and every "done yet?" request (hidden from the start, #2) |
+
+The session key also sits in the web address of almost every request, where there is no field to name. The
+bridge replaces it there too, so `url` reads `services/game/[session key]` (#95).
+
+The game's own log hides these same fields, and more: `engine/core/logging/LogPrivacy.as` reads the
+bridge's two lists, so a name added here is hidden in both.
 
 Three details matter if you are relying on this:
 
@@ -523,7 +530,7 @@ Three details matter if you are relying on this:
   route that starts echoing a session key is covered the day it does.
 - **It fails closed.** A body that mentions one of those names but will not parse as JSON is replaced
   whole rather than passed through. Losing a line beats leaking a password on a body we could not read.
-- **The cost is near zero.** Every body is scanned for those five names — a plain substring search, for
+- **The cost is near zero.** Every body is scanned for those six names — a plain substring search, for
   `key` only in its quoted form `"key"` — and only a body that hits one is parsed and rewritten.
 
 **Where it stops, stated plainly:** it redacts a **field**, not a secret. `{"password":"hunter2"}`
@@ -531,15 +538,16 @@ becomes `[redacted]`; `{"note":"my password is hunter2"}` does **not**, because 
 `password` — the secret is loose inside ordinary text under an innocent key. Nothing the client sends
 looks like that, and no server reply we know of does either, but a future route that writes a credential
 into a message string would slip through. If you add one, add its field to `SECRET_FIELDS`
-(`ModBridge.as:81`) — don't rely on the text being noticed.
+(`ModBridge.as:85`) — don't rely on the text being noticed.
 
 *Correction to an earlier version of this doc:* it named a **Discord OAuth token** among the leaked
 fields. There is no Discord OAuth token in the client; Discord identity is resolved on the server. The fields above are what actually travelled.
 
 ### What a host still sees, and why that is not "safe"
 
-Everything else: your account name, your Steam id, your roster, every battle you fight, every request and
-reply. And a host is **a program running on your machine with your permissions** — the bridge starts it,
+Everything else: your account name, your Steam id, your chat, your roster, every battle you fight, every
+request and reply. So don't share a transcript the way you would share the game's log, which leaves out
+the names in server messages, players' chat and most of the Steam id. And a host is **a program running on your machine with your permissions** — the bridge starts it,
 it is not sandboxed, and `mods/host.json` can point at anything (§4).
 
 So: **run only a host you wrote or fully trust, and never distribute a build carrying a host others could

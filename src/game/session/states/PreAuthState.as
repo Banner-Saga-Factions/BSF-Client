@@ -4,6 +4,7 @@ package game.session.states
    import engine.core.fsm.StateData;
    import engine.core.fsm.StatePhase;
    import engine.core.logging.ILogger;
+   import engine.core.logging.LogPrivacy;
    import engine.steamworks.NullSteamworks;
    import flash.events.Event;
    import game.gui.IGuiDialog;
@@ -100,6 +101,8 @@ package game.session.states
                if(credentials.steamAuthTicketHandle)
                {
                   credentials.steamAuthTicket = config.steamworks.SteamUser_GetAuthSessionTicket(credentials.steamAuthTicketHandle);
+                  // PATCH (#64): kept out of every other log line too, such as an error quoting it.
+                  LogPrivacy.protect(credentials.steamAuthTicket,"[Steam proof]");
                   // PATCH (#97): the stock line printed the whole proof into a log players share; the
                   // server never logs one (BSF-Custom-Server steamTicket.ts). Its number and length
                   // are enough to follow it.

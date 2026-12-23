@@ -1,6 +1,7 @@
 package engine.session
 {
    import engine.core.logging.ILogger;
+   import engine.core.logging.LogPrivacy;
    import flash.events.EventDispatcher;
    import tbs.srv.data.FriendsData;
 
@@ -62,8 +63,8 @@ package engine.session
       public function handleChatMsg(param1:ChatMsg) : void
       {
          // PATCH (#95): the stock line printed who wrote and what they wrote. The room and the
-         // length are enough to tell that a line arrived.
-         logger.info("Chat received: room " + param1.room + ", " + (param1.msg ? param1.msg.length : 0) + " characters");
+         // length are enough to tell that a line arrived; the server's own lines stay readable.
+         logger.info("Chat received: room " + param1.room + ", " + LogPrivacy.chatText(param1.user,param1.username,param1.msg));
          addGlobalMsg(param1);
          dispatchEvent(new ChatEvent(param1));
          sent = sent - 1;

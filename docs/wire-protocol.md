@@ -188,7 +188,7 @@ When Steam cannot be used — it will not start, gives no proof, or the server r
 | `POST /login/discord/handoff`        | `game/session/actions/DiscordHandoffTxn.as`   | Body `{}` (a POST with no body would go out as a GET). Reply `{code, key, url, expires_in}`; `429` with `{error}` when too many are waiting. |
 | `POST /login/discord/handoff/poll`   | `game/session/actions/DiscordPollTxn.as`      | Body `{key}`, every two seconds. Always `200` with `status` `pending` / `ready` / `failed` / `expired` (the last two with `message`), except `429` past 300 a minute — the game then waits a minute. |
 | `GET /login/discord/?code=…` and onwards | The player's browser (`url` from the first reply) | The page shows the code, the player presses Continue and then Authorize at Discord. The game never sees these. |
-| `POST /services/auth/login/11`       | `AuthTxn.as` (unchanged)                      | The ordinary sign-in, with `password` set to `discord:<key>`. The key works once. A refusal is plain text, which the game's "Login Failed" dialog shows. |
+| `POST /services/auth/login/11`       | `AuthTxn.as`                                  | The ordinary sign-in, with `password` set to `discord:<key>`. The key works once. A refusal is plain text, which the game's "Login Failed" dialog shows. |
 
 ### Which way the game signs in
 

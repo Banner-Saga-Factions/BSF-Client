@@ -120,7 +120,7 @@ Plus one public flag, `spectatorMode` (`:105`), set by the built-in `set_spectat
   launch is logged. Treat the file as you would the program itself. There is no sandbox and none is
   claimed.
 - **When it starts.** Lazily, **the first time the game talks to the server** — the HTTP tap calls
-  `ensureStarted` on the first transaction (`HttpAction.as:140`). No server traffic, no host.
+  `ensureStarted` on the first transaction (`HttpAction.as:141`). No server traffic, no host.
 - **If it crashes.** The bridge restarts it, up to **three times** (`MAX_RESTARTS = 3`, `:73`;
   `onExit`, `:667-700`); after that it gives up and goes quiet. A host that stayed up for a minute
   counts as a clean run and **resets that budget**, so three unrelated blips hours apart no longer
@@ -461,8 +461,8 @@ and a half-built move is put back where it started, so the turn is exactly as it
 
 The bridge is wired into the client's HTTP layer so a host can **observe all server traffic** without
 touching each individual action. `HttpAction` copies every outbound request (`doSend` →
-`emitHttpRequest`, `HttpAction.as:141`) and every raw response (`onResponseReceived` →
-`emitHttpResponse`, `:253`) to the host. This is the firehose a combat log, a replay recorder, or a
+`emitHttpRequest`, `HttpAction.as:142`) and every raw response (`onResponseReceived` →
+`emitHttpResponse`, `:255`) to the host. This is the firehose a combat log, a replay recorder, or a
 live overlay reads from.
 
 **Gotcha — a re-sent request is copied more than once.** `doSend` is also the re-send path, so a
@@ -547,7 +547,7 @@ fields. There is no Discord OAuth token in the client; Discord identity is resol
 
 Everything else: your account name, your Steam id, your chat, your roster, every battle you fight, every
 request and reply. So don't share a transcript the way you would share the game's log, which leaves out
-the names, the chat and most of the Steam id. And a host is **a program running on your machine with your permissions** — the bridge starts it,
+the names in server messages, players' chat and most of the Steam id. And a host is **a program running on your machine with your permissions** — the bridge starts it,
 it is not sandboxed, and `mods/host.json` can point at anything (§4).
 
 So: **run only a host you wrote or fully trust, and never distribute a build carrying a host others could

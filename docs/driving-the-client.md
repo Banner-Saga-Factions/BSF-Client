@@ -426,8 +426,8 @@ this family of files on every start — today's becomes `-1`, and so on. It rota
 view**, so a two-player launch leaves *two* fresh files rather than one, and which file belongs to
 which player cannot be read off the number. Identify a file by looking inside it, not by its name.
 
-**What the client's log leaves out on purpose** (#64, #95). The session key, the Steam proof, chat text and
-its sender, player names in server messages, the Windows user name and most of the Steam ID are replaced
+**What the client's log leaves out on purpose** (#64, #95). The session key, the Steam proof, players' chat
+and who wrote it, player names in server messages, the Windows user name and most of the Steam ID are replaced
 by markers such as `[session key]`, `[redacted]`, `[user folder]` and `[Steam ID ending 1234]`. A marker is not a fault. Account
 numbers stay, because two players' logs of one battle are matched by them. A new log line must not print a
 chat line or a player's name inside an ordinary sentence: the cleaning knows field names and shapes, not

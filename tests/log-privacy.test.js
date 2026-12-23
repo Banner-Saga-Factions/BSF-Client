@@ -48,18 +48,24 @@ function loadLogPrivacy(folders = {}) {
     .replace(/(public|private) static (const|var) /g, 'var ')
     .replace(/(public|private) static function/g, 'function')
     .replace(/\s*:\s*(String|int|Boolean|Array|RegExp|void|File|Error)\b/g, '');
-  const File = {
-    userDirectory: { nativePath: folders.user || 'C:\\Users\\Jean Luc' },
-    applicationStorageDirectory: {
-      nativePath: folders.storage || 'C:\\Users\\Jean Luc\\AppData\\Roaming\\TheBannerSagaFactions\\Local Store',
-    },
-  };
+  // Adobe's File, as far as LogPrivacy uses it. Its web address also encodes # , ; = and @, which
+  // encodeURI leaves alone (seen in AIR 51.3.2).
+  function File(nativePath) {
+    this.nativePath = nativePath;
+    const forward = nativePath.split('\\').join('/');
+    const encoded = encodeURI(forward).replace(/[#,;=@]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+    this.url = (forward.startsWith('//') ? 'file:' : forward.startsWith('/') ? 'file://' : 'file:///') + encoded;
+  }
+  File.userDirectory = new File(folders.user || 'C:\\Users\\Jean Luc');
+  File.applicationStorageDirectory = new File(
+    folders.storage || 'C:\\Users\\Jean Luc\\AppData\\Roaming\\TheBannerSagaFactions\\Local Store'
+  );
   const ModBridge = {
     SECRET_FIELDS: modBridgeList('SECRET_FIELDS'),
     QUOTED_SECRET_FIELDS: modBridgeList('QUOTED_SECRET_FIELDS'),
     REDACTED: '[redacted]',
   };
-  return new Function('File', 'ModBridge', `${body}\nreturn { scrub: scrub, protect: protect };`)(File, ModBridge);
+  return new Function('File', 'ModBridge', `${body}\nreturn { scrub: scrub, protect: protect, chatText: typeof chatText === 'function' ? chatText : null };`)(File, ModBridge);
 }
 
 const KEY = '0123456789abcdef0123456789abcdef';
@@ -138,6 +144,18 @@ test('names printed as plain text by two stock lines are hidden', () => {
   assert.strictEqual(scrub('SteamFriends_GetPersonaName RESULT Bjorn'), 'SteamFriends_GetPersonaName RESULT [name]');
 });
 
+test('a chat line gives only its length, unless the server itself wrote it', () => {
+  const { chatText } = loadLogPrivacy();
+  assert.strictEqual(chatText(42, 'Bjorn', 'meet me'), '7 characters');
+  assert.strictEqual(chatText(42, 'Bjorn', null), '0 characters');
+  // The game's own "FRIEND has logged in" line has user 0 and holds a friend's name.
+  assert.strictEqual(chatText(0, 'FRIEND', 'Bjorn has logged in.'), '20 characters');
+  assert.strictEqual(chatText(42, '[server]', 'meet me'), '7 characters');
+  const notice = 'Battle results could not be saved';
+  assert.strictEqual(chatText(0, '[server]', notice), 'from the server: ' + notice);
+  assert.match(code('engine/session/Chat.as'), /LogPrivacy\.chatText\(param1\.user,param1\.username,param1\.msg\)\);/);
+});
+
 test('a Steam ID keeps only its last four digits', () => {
   const { scrub } = loadLogPrivacy();
   for (const line of [
@@ -145,9 +163,11 @@ test('a Steam ID keeps only its last four digits', () => {
     `StartState.handleEnteredState $$ STEAM ID=${STEAM_ID}, account 52079950`,
     `{"steam_id":"${STEAM_ID}"}`,
     `parsing arg ${STEAM_ID}`,
+    // The range runs up to 76561202255233023, so newer accounts start 7656120.
+    'steam=76561200012345678',
   ]) {
     const cleaned = scrub(line);
-    assert.ok(!cleaned.includes(STEAM_ID), cleaned);
+    assert.doesNotMatch(cleaned, /\d{17}/);
     assert.ok(cleaned.includes('[Steam ID ending 5678]'), cleaned);
   }
 });
@@ -174,6 +194,11 @@ test('a user folder outside C:\\Users is hidden too', () => {
   const windows = loadLogPrivacy({ user: 'D:\\Profiles\\sigrid', storage: '\\\\server\\homes\\sigrid\\Local Store' });
   assert.ok(!windows.scrub('loading D:/Profiles/sigrid/tbs_config.ini').includes('sigrid'));
   assert.ok(!windows.scrub('Writing logfile to \\\\server\\homes\\sigrid\\Local Store\\logs').includes('sigrid'));
+  const encoded = loadLogPrivacy({ user: 'D:\\Profiles\\Ann@Zee', storage: 'D:\\Profiles\\Ann@Zee\\Local Store' });
+  assert.strictEqual(
+    encoded.scrub('cwd=file:///D:/Profiles/Ann%40Zee/Games'),
+    'cwd=file:///[user folder]/Games'
+  );
   const mac = loadLogPrivacy({ user: '/Users/sigrid', storage: '/Users/sigrid/Library/x' });
   assert.ok(!mac.scrub('file:///Users/sigrid/tbs_config.ini').includes('sigrid'));
 });
@@ -216,7 +241,8 @@ test('the lines that existed to print a secret or a chat message no longer do', 
       .filter(line => /(logger|param3)\.(info|debug|error)\(/.test(line))
       .join('\n');
 
-  assert.doesNotMatch(loggedIn('engine/session/Chat.as'), /\+ param1\)|username|display_name|\.msg \+|\.msg\)/);
+  const chatLines = loggedIn('engine/session/Chat.as').replace(/LogPrivacy\.chatText\([^()]*\)/, '');
+  assert.doesNotMatch(chatLines, /\+ param1\)|username|display_name|\.msg \+|\.msg\)/);
   // A length is fine; the value itself is not.
   assert.doesNotMatch(loggedIn('engine/session/Credentials.as'), /vbb_name|displayName|\+ (sessionKey|param1)\)/);
   assert.doesNotMatch(loggedIn('game/session/actions/AuthTxn.as'), /credentials\./);

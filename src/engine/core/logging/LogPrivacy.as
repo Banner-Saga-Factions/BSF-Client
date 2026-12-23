@@ -77,6 +77,17 @@ package engine.core.logging
          return WITHHELD;
       }
 
+      /** What the log may say about a chat line: its length, or the text when the server itself wrote
+       *  it, such as "Battle results could not be saved". The server lets no player use that name. */
+      public static function chatText(user:int, username:String, msg:String) : String
+      {
+         if(user == 0 && username == "[server]")
+         {
+            return "from the server: " + msg;
+         }
+         return (msg ? msg.length : 0) + " characters";
+      }
+
       private static function scrubSecrets(text:String) : String
       {
          var i:int = 0;
@@ -211,9 +222,10 @@ package engine.core.logging
             // the address. A battle's number has 20, so it stays readable.
             text = text.replace(/\/[0-9a-f]{32}(?![0-9a-f])/g,"/[session key]");
          }
-         if(text.indexOf("7656119") >= 0)
+         if(text.indexOf("76561") >= 0)
          {
-            text = text.replace(/7656119\d{6}(\d{4})/g,"[Steam ID ending $1]");
+            // A personal Steam ID runs from 76561197960265728 to 76561202255233023.
+            text = text.replace(/76561(?:19|20)\d{6}(\d{4})/g,"[Steam ID ending $1]");
          }
          // Two stock lines that print a player's name as plain text: the list of a game state's
          // values, and Steam's answer to "what is this player called".
@@ -263,7 +275,8 @@ package engine.core.logging
       }
 
       /** One folder, in each way the game writes a path: as Windows does, with forward slashes,
-       *  as a web address, and with the backslashes doubled inside JSON. */
+       *  as a web address, and with the backslashes doubled inside JSON. File.url is asked too,
+       *  because it encodes some characters, such as @, that encodeURI leaves alone. */
       private static function addFolder(path:String, label:String) : void
       {
          if(!path || path.length < 4)
@@ -271,7 +284,7 @@ package engine.core.logging
             return;
          }
          var forward:String = path.split("\\").join("/");
-         var forms:Array = [path,forward,encodeURI(forward),path.split("\\").join("\\\\")];
+         var forms:Array = [path,forward,encodeURI(forward),new File(path).url.replace(/^file:\/+/,""),path.split("\\").join("\\\\")];
          var i:int = 0;
          while(i < forms.length)
          {

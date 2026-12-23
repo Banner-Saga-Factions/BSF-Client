@@ -57,6 +57,10 @@ and queues the whole common data set onto it (`GameConfig.as:592-610`): characte
 starting roster, the battle scene list, sound, achievements, and battle triggers. One `wranglers.load()`
 kicks them all off; a single `complete` event says the game data is ready.
 
+The shipped `.json.z` files are not text: each is zlib-compressed AMF3 (Flash's binary object format). The game
+uncompresses the bytes (`URLResourceLoader.as:112`) and decodes them with `readObject()` (`DefResource.as:28`);
+to read one outside the game, a short script does the same two steps.
+
 Data that isn't needed until later loads **on demand:**
 
 - **Account/faction data** — `FactionsConfig` keeps its own wrangler and loads after login, off the

@@ -182,10 +182,10 @@ Each battle FSM state sends or consumes one or more wire messages. The DTOs live
 | `BattleTxnTurnInitSend`  | `POST /battle/sync`      | `BattleSyncData`                                                 | Opponent's `BattleStateNextTurn`                                       |
 | `BattleTxnMoveSend`      | `POST /battle/move`      | `BattleMoveData`                                                 | Opponent's `BattleStateTurnRemote`                                     |
 | `BattleTxnActionSend`    | `POST /battle/action`    | `BattleActionData`                                               | Opponent's `BattleStateTurnRemote`                                     |
-| `BattleTxnKillSend`      | `POST /battle/killed`    | `BattleKilledData`                                               | Triggers server-side endgame check; opponent gets `BattleFinishedData` |
-| `BattleTxnQuery`         | `POST /battle/query`     | (read-only — refreshes the client's view of server battle state) | All states (debug-style probe)                                         |
-| `BattleTxnExitSend`      | `POST /battle/exit`      | `BattleExitData`                                                 | `BattleStateAborted` / `BattleStateFinished`                           |
-| `BattleTxnSurrenderSend` | `POST /battle/surrender` | `BattleSurrenderData`                                            | Triggers endgame; opponent receives `BattleFinishedData`               |
+| `BattleTxnKillSend`      | `POST /battle/killed`    | `BattleKilledData`                                               | Triggers server-side endgame check; both players get `BattleFinishedData` |
+| `BattleTxnQuery`         | `POST /battle/query`     | (read-only — refreshes the client's view of server battle state) | `BattleStateTurnRemote`, when the opponent's turn clock has run out    |
+| `BattleTxnExitSend`      | `POST /battle/exit`      | `BattleExitData`                                                 | (sent by `BattleFsm.exitBattle` when the game leaves a battle)         |
+| `BattleTxnSurrenderSend` | `POST /battle/surrender` | `BattleSurrenderData`                                            | Triggers endgame; both players get `BattleFinishedData`                |
 
 Battle-message JSON shapes: `bsf-server/docs/dataStructures.md` ([local](../../bsf-server/docs/dataStructures.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/dataStructures.md)) (marked WIP — several messages are still stub-only; the doc gaps inventory tracks this).
 
@@ -208,16 +208,20 @@ Server side: `pushData(...items)` in `bsf-server/src/services/auth/auth.ts` ([lo
 
 ## Endgame — what `BattleFinishedData` carries
 
-When a battle ends server-side, the server writes the ranking/renown rows then sends `BattleFinishedData` to both players via the long-poll. The client's `BattleStateFinished` reads:
+When a battle ends server-side, the server writes the ranking/renown rows then sends `BattleFinishedData` to both players via the long-poll. The game reads these fields (`BattleFinishedData.as:18–29`; each reward in `BattleRewardData.as:20–38`):
 
-- `winner` — `account_id` of the winning side (32-bit).
-- `loser` — `account_id` of the losing side.
-- `total_renown` — flat number to display ("you earned N renown").
-- `aliveUnits` — final unit-alive map per player (for the result screen).
-- (M1.5 target) per-award-type renown breakdown (UNDERDOG / STREAK / BOOST / EXPERT / DAILY / KILLS).
-- (M1.5 target) new Elo on each side. Today the server stores the new Elo to the `ranking` table but does not surface it in `BattleFinishedData`.
+- `victoriousTeam` — the id of the winning team.
+- `total_renown` — **both players' renown added together**. The game does not show this one.
+- `rewards` — one entry per player, in party order. Each has:
+  - `total_renown` — that player's renown. This is the number the game shows, taken from the player's own entry (`BattleStateFinished.as:32`, `GuiMatchResolution.as:544`).
+  - `awards` — the per-bonus breakdown. The server sends kills, win, underdog, expert and streak; boost and daily are never sent (nor is the friend bonus).
+  - `achievements` — renown per achievement. The server sends it empty.
 
-The endgame screen rendering lives under `game/view/...battle...` (UI layer — out of scope for this doc).
+The new rating (Elo) is **not** in this message: the server stores it in the `ranking` table only.
+
+In an offline practice battle there is no server message, and the game builds its own (`BattleStateFinish.as:54–82`).
+
+The result screen's code is in `game/gui/page/MatchResolutionPage.as` and `game/gui/battle/GuiMatchResolution.as`.
 
 ## Common desync patterns
 

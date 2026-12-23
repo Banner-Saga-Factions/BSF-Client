@@ -124,7 +124,7 @@ private function computeHash() : int
 
 The hash is sent to the server in the `BattleSyncData` message (`services/battle/sync`, `BattleTxnTurnInitSend`) — **online battles only**; offline AI battles skip both the hash and the send (see "Offline battles — the AI path" below). **If the two players' hashes for a turn don't match, the battle is desync'd** — and the original Stoic implementation aborted the battle over it.
 
-**The comparison happens here, in the client — not on the server.** The server **relays** the message to the opponent; each client then checks the incoming hash against its own. `BattleFsm.handleSync` (`engine/battle/fsm/BattleFsm.as:336–361`):
+**The comparison that ends the battle happens here, in the client — not on the server.** The server **relays** the message to the opponent; each client then checks the incoming hash against its own. `BattleFsm.handleSync` (`engine/battle/fsm/BattleFsm.as:336–361`):
 
 ```actionscript
 var _loc2_:int = param1.turn;
@@ -147,8 +147,8 @@ return false;   // opponent is ahead — leave the message queued and retry late
 
 So a divergence is **detected and acted on**: the battle transitions to `BattleStateError`. Two consequences worth knowing:
 
-- **What the server owes us is relay fidelity, nothing more** — forward `turn` and `hash` to the opponent unaltered. `bsf-server` does that (`Battle.ts` `/battle/sync` builds the message and calls `pushData` on the opponent). It does **not** store the hash, and does not need to for detection to work.
-- **The server has no record of *why* a battle ended, though.** It sees the abort but not the divergence, so a desync is invisible in server logs. That is a real observability gap — BSF-Custom-Server #165 — but it is a *logging* improvement, not the missing safety net an earlier version of this note claimed. See `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R15.
+- **What the server owes us is relay fidelity, nothing more** — forward `turn` and `hash` to the opponent unaltered. `bsf-server` does that (`Battle.ts` `/battle/sync` builds the message and calls `pushData` on the opponent). Detection in the game needs nothing else from the server.
+- **What the server's own log shows.** It has a `[BATTLE-SYNC]` line with each player's hash for every turn. With BSF-Custom-Server #416 (pull request #488) the server also keeps the hashes in memory for the battle, compares the two, and writes one line the first time they differ. It does not end the battle over it, and it does not count that battle towards any unit's battles. See `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R15.
 
 Note the `return false` on the last line: if the opponent's sync arrives for a turn this client hasn't reached, the message is **not consumed** and is re-examined on a later pass. Ordering between the two clients is tolerated by design.
 
@@ -225,7 +225,7 @@ The result screen's code is in `game/gui/page/MatchResolutionPage.as` and `game/
 
 ## Common desync patterns
 
-**Where to start:** the client that spots the mismatch logs `BattleSyncData DIVERGENCE detected at turn N` and drops into `BattleStateError` (see "Per-turn DJB hash" above). That line is the entry point — it names the turn, and it appears in the *client* log, not the server's.
+**Where to start:** the client that spots the mismatch logs `BattleSyncData DIVERGENCE detected at turn N` and drops into `BattleStateError` (see "Per-turn DJB hash" above). That line is the entry point — it names the turn, and it appears in the *client* log.
 
 When a battle desyncs at turn 0, the cause is almost always one of:
 

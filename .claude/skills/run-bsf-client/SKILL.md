@@ -22,6 +22,20 @@ account of how this game behaves — which questions belong to the bridge, which
 a picture, and what the game's logs will and will not tell you. This file is the
 operating instructions; that one is the reasoning. Do not duplicate it here.
 
+## Before asking a person to play: offer to drive
+
+**When a check needs the running game, offer to drive it yourself: both sides if possible, otherwise
+one.** Say which sides you can play and what only a person can do, such as signing in.
+
+| The check needs | Offer |
+| --- | --- |
+| A practice battle | **Both sides.** `node scripts\mod-host\runner.js --spectate --brains search,dredge`, see [`docs/match-runner.md`](../../../docs/match-runner.md) |
+| An online battle | **This PC's side**, with `scripts\mod-host\online-player.js`; its first lines say how to load it. The other side needs a second device, because two players on one PC do not get past the start of a battle in our build ([#51](https://github.com/Banner-Saga-Factions/BSF-Client/issues/51)). It can run the Steam copy. Nobody has to play it: a turn ends by itself when its clock runs out |
+| A town screen | The clicking, with `driver.js` below |
+
+A person still signs in, starts the online match and works the second device. Never handle a password or a
+Steam login.
+
 ## Prerequisites
 
 Three things. The launcher checks the last two and complains about them by name; **nothing

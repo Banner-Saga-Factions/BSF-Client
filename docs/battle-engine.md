@@ -148,7 +148,7 @@ return false;   // opponent is ahead — leave the message queued and retry late
 So a divergence is **detected and acted on**: the battle transitions to `BattleStateError`. Two consequences worth knowing:
 
 - **What the server owes us is relay fidelity, nothing more** — forward `turn` and `hash` to the opponent unaltered. `bsf-server` does that (`Battle.ts` `/battle/sync` builds the message and calls `pushData` on the opponent). Detection in the game needs nothing else from the server.
-- **What the server's own log shows.** It has a `[BATTLE-SYNC]` line with each player's hash for every turn. Once BSF-Custom-Server #488 is merged, the server will also keep the hashes in memory for the battle, compare the two, and write one line the first time they differ. It will not end the battle over it, and it will not count that battle towards any unit's battles. Recording why a battle ended is still open (BSF-Custom-Server #165). See `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R15.
+- **What the server's own log shows.** It has a `[BATTLE-SYNC]` line with each player's hash for every turn. Once BSF-Custom-Server #488 is merged, the server will also keep the hashes in memory for the battle, compare the two, and write one line the first time they differ. It will not end the battle over it, and it will not count that battle towards any unit's battles. Storing with the battle why it ended is still open (BSF-Custom-Server #165). See `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R15.
 
 Note the `return false` on the last line: if the opponent's sync arrives for a turn this client hasn't reached, the message is **not consumed** and is re-examined on a later pass. Ordering between the two clients is tolerated by design.
 
@@ -184,7 +184,7 @@ Each battle FSM state sends or consumes one or more wire messages. The DTOs live
 | `BattleTxnActionSend`    | `POST /battle/action`    | `BattleActionData`                                               | Opponent's `BattleStateTurnRemote`                                     |
 | `BattleTxnKillSend`      | `POST /battle/killed`    | `BattleKilledData`                                               | Triggers server-side endgame check; both players get `BattleFinishedData` |
 | `BattleTxnQuery`         | `POST /battle/query`     | (read-only — refreshes the client's view of server battle state) | `BattleStateTurnRemote`, when the opponent's turn clock has run out    |
-| `BattleTxnExitSend`      | `POST /battle/exit`      | `BattleExitData`                                                 | (none — the server sends nothing on)                                   |
+| `BattleTxnExitSend`      | `POST /battle/exit`      | `BattleExitData`                                                 | If the battle is not over, it counts as a surrender (next row)         |
 | `BattleTxnSurrenderSend` | `POST /battle/surrender` | `BattleSurrenderData`                                            | Triggers endgame; both players get `BattleFinishedData`                |
 
 Battle-message JSON shapes: `bsf-server/docs/dataStructures.md` ([local](../../bsf-server/docs/dataStructures.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/dataStructures.md)) (marked WIP — several messages are still stub-only; the doc gaps inventory tracks this).
@@ -201,7 +201,7 @@ Most battle progress arrives via the long-poll, not as responses to the client's
 | `BattleKilledData`                    | Removes a unit from the local board; checks endgame.                       |
 | `BattleFinishedData`                  | Triggers `BattleStateFinished` — endgame screen + renown award.            |
 | `BattleSurrenderData`                 | Triggers `BattleStateFinish` on the opponent side.                         |
-| `BattleAbortedData`                   | Mid-battle disconnect — triggers `BattleStateAborted`.                     |
+| `BattleAbortedData`                   | Would trigger `BattleStateAborted`; `bsf-server` never sends it.           |
 | `BattleExitData`                      | `bsf-server` never sends it.                                               |
 
 Server side: `pushData(...items)` in `bsf-server/src/services/auth/auth.ts` ([local](../../bsf-server/src/services/auth/auth.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/services/auth/auth.ts)). See `bsf-server/docs/gameFlow.md` ([local](../../bsf-server/docs/gameFlow.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/gameFlow.md)) for the server's view of this sequence.

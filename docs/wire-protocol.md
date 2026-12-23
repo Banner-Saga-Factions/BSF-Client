@@ -2,7 +2,7 @@
 
 ## Co-Authored-By: Claude <noreply@anthropic.com>
 
-The client side of every `/services/*` route — which AS3 class issues the request, what fields go on the wire, which class consumes the response.
+The client side of every `/services/*` route except the three in-app-purchase ones (`iap/...`) — which AS3 class issues the request, what fields go on the wire, which class consumes the response.
 
 This is the opposite-direction mirror of `bsf-server/docs/protocol-cross-reference.md` ([local](../../bsf-server/docs/protocol-cross-reference.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md)), which maps the same routes to their Java handlers. The two docs are linked route-by-route in the tables below.
 
@@ -33,7 +33,7 @@ Final form: `<hostUrl>/services/<path><urlCred>[/<suffix>]`. The `<hostUrl>` is 
 | Route                                         | Client class                        | Method | Notes                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------------- | ----------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `POST /services/auth/login/{protocolVersion}` | `game/session/actions/AuthTxn.as`   | POST   | Body: `{username, password, child_number, steam_id, steam_auth_ticket, display_name, client_config}` (lines 17–26). Response sets `credentials.userId`, `vbb_name`, `displayName`, `sessionKey`, `buildNumber` (lines 47–56). Server side: `protocol-cross-reference.md` → Auth ([local](../../bsf-server/docs/protocol-cross-reference.md#auth) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md#auth)). |
-| `POST /services/auth/logout{urlCred}`         | `game/session/actions/LogoutTxn.as` | POST   | Body: `{steam_id, steam_ticket}` (`LogoutTxn.as:15–18`). Neither the 2013 server nor ours reads it — the urlCred carries the session.                                                                                                                                                                                                     |
+| `POST /services/auth/logout{urlCred}`         | `game/session/actions/LogoutTxn.as` | POST   | Body: `{steam_id, steam_ticket}` (`LogoutTxn.as:15–18`). `steam_ticket` is the Steam proof. Neither the 2013 server nor ours reads the body — the urlCred carries the session.                                                                                                                                                                                                     |
 
 ### Login flow walkthrough
 
@@ -93,7 +93,7 @@ All under `services/battle/...{urlCred}`. All POST. Server side: `protocol-cross
 | `services/battle/move`      | `BattleTxnMoveSend.as`      | `BattleStateTurnLocal`                       |
 | `services/battle/action`    | `BattleTxnActionSend.as`    | `BattleStateTurnLocal`                       |
 | `services/battle/killed`    | `BattleTxnKillSend.as`      | Not a state: `BattleFsm`, whenever a unit dies, in both players' games (`BattleFsm.as:155–179`) |
-| `services/battle/exit`      | `BattleTxnExitSend.as`      | Anything that calls `BattleFsm.exitBattle` (`BattleFsm.as:566–578`), among others leaving the result screen (`ScenePageBattleHandler.as:288`) and `BattleFsm.cleanup` (`BattleFsm.as:181–201`) |
+| `services/battle/exit`      | `BattleTxnExitSend.as`      | Anything that calls `BattleFsm.exitBattle` (`BattleFsm.as:566–578`): leaving the result screen (`ScenePageBattleHandler.as:288`), `BattleFsm.cleanup` (`BattleFsm.as:181–201`) and `BattleStateError` (`BattleStateError.as:25`) |
 | `services/battle/surrender` | `BattleTxnSurrenderSend.as` | `BattleStateSurrender` (`BattleStateSurrender.as:27`), `VersusCancelState` (`VersusCancelState.as:35`) and `BattleFsm.cleanup` (`BattleFsm.as:196`) |
 
 `killed`, `exit` and `surrender` from `BattleFsm` are sent only in online battles.
@@ -221,7 +221,7 @@ Every `/services/*` route in this doc has a matching row in `bsf-server/docs/pro
 
 If any new route is added to the client without a corresponding server entry, that's a wire-protocol break. The other way round can be deliberate: the three saved-parties routes exist on the server only, until the game gets its buttons (#91).
 
-> ⚠ **A missing route does not fail quietly — it fails forever.** **Twenty-five concrete kinds of request, across thirty routes**, re-send on failure (the full list is in [`mod-bridge.md`](./mod-bridge.md) → "The HTTP tap"), and `HttpAction.canRetry` re-sends on response code `0`, `404`, or `>= 500` with **no attempt cap**, every 1–2 s. So a route the client knows and the server answers `404` puts the client in a permanent re-send loop for the life of the process. That is why `bsf-server` answers an address it has not built — `tourney/join` today — with `400`, which the game does not re-send (`bsf-server/src/app.ts`, BSF-Custom-Server #164). The server-side rule this implies — never answer a permanent "no" with `404` or `5xx` — is written up in `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R10.
+> ⚠ **A route answered with `404` does not fail quietly — it fails forever.** **Twenty-five concrete kinds of request, across thirty routes**, re-send on failure (the full list is in [`mod-bridge.md`](./mod-bridge.md) → "The HTTP tap"), and `HttpAction.canRetry` re-sends on response code `0`, `404`, or `>= 500` with **no attempt cap**, every 1–2 s. So a route the client knows and the server answers `404` puts the client in a permanent re-send loop for the life of the process. That is why `bsf-server` answers an address it has not built — today `tourney/join` and the three in-app-purchase routes (`iap/init`, `iap/info`, `iap/finalize`) — with `400`, which the game does not re-send (`bsf-server/src/app.ts`, BSF-Custom-Server #164). The server-side rule this implies — never answer a permanent "no" with `404` or `5xx` — is written up in `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R10.
 
 ## Related reading
 

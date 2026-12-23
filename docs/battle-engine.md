@@ -124,7 +124,7 @@ private function computeHash() : int
 
 The hash is sent to the server in the `BattleSyncData` message (`services/battle/sync`, `BattleTxnTurnInitSend`) — **online battles only**; offline AI battles skip both the hash and the send (see "Offline battles — the AI path" below). **If the two players' hashes for a turn don't match, the battle is desync'd** — and the original Stoic implementation aborted the battle over it.
 
-**The comparison that ends the battle happens here, in the client — not on the server.** The server **relays** the message to the opponent; each client then checks the incoming hash against its own. `BattleFsm.handleSync` (`engine/battle/fsm/BattleFsm.as:336–361`):
+**The comparison that ends the battle happens here, in the client — not on the server.** The server **relays** the message to the opponent; each client then checks the incoming hash against its own. `BattleFsm.handleSync` (`engine/battle/fsm/BattleFsm.as:337–363`):
 
 ```actionscript
 var _loc2_:int = param1.turn;
@@ -148,7 +148,7 @@ return false;   // opponent is ahead — leave the message queued and retry late
 So a divergence is **detected and acted on**: the battle transitions to `BattleStateError`. Two consequences worth knowing:
 
 - **What the server owes us is relay fidelity, nothing more** — forward `turn` and `hash` to the opponent unaltered. `bsf-server` does that (`Battle.ts` `/battle/sync` builds the message and calls `pushData` on the opponent). Detection in the game needs nothing else from the server.
-- **What the server's own log shows.** It has a `[BATTLE-SYNC]` line with each player's hash for every turn. With BSF-Custom-Server #416 (pull request #488) the server also keeps the hashes in memory for the battle, compares the two, and writes one line the first time they differ. It does not end the battle over it, and it does not count that battle towards any unit's battles. See `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R15.
+- **What the server's own log shows.** It has a `[BATTLE-SYNC]` line with each player's hash for every turn. Once BSF-Custom-Server #488 is merged, the server will also keep the hashes in memory for the battle, compare the two, and write one line the first time they differ. It will not end the battle over it, and it will not count that battle towards any unit's battles. Recording why a battle ended is still open (BSF-Custom-Server #165). See `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R15.
 
 Note the `return false` on the last line: if the opponent's sync arrives for a turn this client hasn't reached, the message is **not consumed** and is re-examined on a later pass. Ordering between the two clients is tolerated by design.
 
@@ -184,7 +184,7 @@ Each battle FSM state sends or consumes one or more wire messages. The DTOs live
 | `BattleTxnActionSend`    | `POST /battle/action`    | `BattleActionData`                                               | Opponent's `BattleStateTurnRemote`                                     |
 | `BattleTxnKillSend`      | `POST /battle/killed`    | `BattleKilledData`                                               | Triggers server-side endgame check; both players get `BattleFinishedData` |
 | `BattleTxnQuery`         | `POST /battle/query`     | (read-only — refreshes the client's view of server battle state) | `BattleStateTurnRemote`, when the opponent's turn clock has run out    |
-| `BattleTxnExitSend`      | `POST /battle/exit`      | `BattleExitData`                                                 | (sent by `BattleFsm.exitBattle` when the game leaves a battle)         |
+| `BattleTxnExitSend`      | `POST /battle/exit`      | `BattleExitData`                                                 | (none — the server sends nothing on)                                   |
 | `BattleTxnSurrenderSend` | `POST /battle/surrender` | `BattleSurrenderData`                                            | Triggers endgame; both players get `BattleFinishedData`                |
 
 Battle-message JSON shapes: `bsf-server/docs/dataStructures.md` ([local](../../bsf-server/docs/dataStructures.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/dataStructures.md)) (marked WIP — several messages are still stub-only; the doc gaps inventory tracks this).
@@ -200,9 +200,9 @@ Most battle progress arrives via the long-poll, not as responses to the client's
 | `BattleMoveData` / `BattleActionData` | Animates the opponent's move/action on the local board.                    |
 | `BattleKilledData`                    | Removes a unit from the local board; checks endgame.                       |
 | `BattleFinishedData`                  | Triggers `BattleStateFinished` — endgame screen + renown award.            |
-| `BattleSurrenderData`                 | Triggers `BattleStateSurrender` on the opponent side.                      |
+| `BattleSurrenderData`                 | Triggers `BattleStateFinish` on the opponent side.                         |
 | `BattleAbortedData`                   | Mid-battle disconnect — triggers `BattleStateAborted`.                     |
-| `BattleExitData`                      | Other side cleanly exited; finalize.                                       |
+| `BattleExitData`                      | `bsf-server` never sends it.                                               |
 
 Server side: `pushData(...items)` in `bsf-server/src/services/auth/auth.ts` ([local](../../bsf-server/src/services/auth/auth.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/services/auth/auth.ts)). See `bsf-server/docs/gameFlow.md` ([local](../../bsf-server/docs/gameFlow.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/gameFlow.md)) for the server's view of this sequence.
 
@@ -212,12 +212,12 @@ When a battle ends server-side, the server writes the ranking/renown rows then s
 
 - `victoriousTeam` — the id of the winning team.
 - `total_renown` — **both players' renown added together**. The game does not show this one.
-- `rewards` — one entry per player, in party order. Each has:
+- `rewards` — one entry per player, in party order (empty if the server failed to save the battle). Each has:
   - `total_renown` — that player's renown. This is the number the game shows, taken from the player's own entry (`BattleStateFinished.as:32`, `GuiMatchResolution.as:544`).
-  - `awards` — the per-bonus breakdown. The server sends kills, win, underdog, expert and streak; boost and daily are never sent (nor is the friend bonus).
+  - `awards` — the per-bonus breakdown. The server sends kills, win, underdog, expert and streak, and none of them for a friend battle; boost and daily are never sent (nor is the friend bonus).
   - `achievements` — renown per achievement. The server sends it empty.
 
-The new rating (Elo) is **not** in this message: the server stores it in the `ranking` table only.
+The new rating (Elo) is **not** in this message: the server saves it, and players see it on the leaderboards.
 
 In an offline practice battle there is no server message, and the game builds its own (`BattleStateFinish.as:54–82`).
 

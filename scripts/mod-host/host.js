@@ -203,8 +203,9 @@ function handle(line) {
     message = JSON.parse(line);
   } catch (err) {
     // One bad line must not stop the host — the bridge's own note says a
-    // malformed body corrupts only its own line.
-    log('could not read a line as JSON: ' + line.slice(0, 200));
+    // malformed body corrupts only its own line. Its text stays out of this
+    // message, which the game copies into a log that players share.
+    log('could not read a line of ' + line.length + ' characters as JSON; see transcript.jsonl');
     return;
   }
 

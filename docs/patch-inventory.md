@@ -12,14 +12,14 @@ buried in a plan.
 
 | What | Count | Notes |
 |---|---|---|
-| Patched/added `.as` overlays | **49** | The behavior + repair surface below. |
+| Patched/added `.as` overlays | **55** | The behavior + repair surface below. |
 | Embedded font glyph data | 3 `.cff` | `src/_assets/*.cff` — the outlines the three font wrappers re-embed. |
 | AIR descriptor | 1 | `META-INF/AIR/application.xml` — **outside `src/`**; declares the `extendedDesktop` profile (needed by the mod bridge's NativeProcess) and lists the platform ANEs (Adobe Native Extensions — bundled native-code plugins, e.g. Steamworks and FMOD). No `bsf://` link is needed: the Discord sign-in opens the browser and asks the server until the player is done. |
 
-**Two kinds of patch.** About a quarter of the 49 overlays change **no behavior at all** — they are
+**Two kinds of patch.** About a fifth of the 55 overlays change **no behavior at all** — they are
 faithful repairs of code the JPEXS decompiler mangled (illegal class names, lost imports, raw
 bytecode opcodes). The rest are real fork changes: signing in without Steam, offline AI, the mod
-bridge, and gui compatibility. Each row below says which it is.
+bridge, gui compatibility, and a log that is safer to share. Each row below says which it is.
 
 > **`DiscordSteamworks.as` was never built.** Older plans mention a `DiscordSteamworks` driver. It
 > does not exist and is no longer planned: the Discord sign-in is six of the `src/` files in the next
@@ -50,12 +50,26 @@ flow, and the routes it uses, are in [`wire-protocol.md`](./wire-protocol.md) �
 
 | File | What changed | Why |
 |---|---|---|
-| `src/engine/mod/ModBridge.as` | **New file.** A bidirectional bus to an external mod-host process launched via NativeProcess: one JSON object per newline-terminated line, a command registry, and a restart/shutdown lifecycle. If the host is missing it marks itself failed once and every emit becomes a cheap no-op. Starts either `mods/host.exe` or whatever `mods/host.json` names, so a host can be a script. Strips secret values (`password`, `steam_auth_ticket`, `session_key`, `steamCredentials`, and the Discord hand-off `key`) from every line in both directions. | The fork's non-Stoic scripting hook, and the control channel for testing. Full wire protocol is in the file's own doc block; narrative in [`mod-bridge.md`](./mod-bridge.md). |
+| `src/engine/mod/ModBridge.as` | **New file.** A bidirectional bus to an external mod-host process launched via NativeProcess: one JSON object per newline-terminated line, a command registry, and a restart/shutdown lifecycle. If the host is missing it marks itself failed once and every emit becomes a cheap no-op. Starts either `mods/host.exe` or whatever `mods/host.json` names, so a host can be a script. Strips secret values (`password`, `steam_auth_ticket`, `steam_ticket`, `session_key`, `steamCredentials`, and the Discord hand-off `key`) from every line in both directions, and the session key from every web address. | The fork's non-Stoic scripting hook, and the control channel for testing. Full wire protocol is in the file's own doc block; narrative in [`mod-bridge.md`](./mod-bridge.md). |
 | `src/engine/mod/ModBattleControl.as` | **New file.** Seven bridge commands: `battle_state` reads the live battle (units, sides, tiles, how many tiles each unit covers, current-versus-base stats), `battle_deploy_ready` gets past the deploy screen (which an offline battle never leaves on its own), `battle_end_turn` ends the turn in progress, `battle_move` walks the active unit to a named tile, `battle_attack` has it swing at another unit, `set_game_speed` fast-forwards the game (below; refused above normal speed except in an offline battle), and `set_ai_brain` picks the computer opponent's brain (`ModAiBrain`, below). Registered from `GameFsm`. Reaches the battle through one untyped hop so an engine-layer class need not depend on game-layer `SceneState`. Each of the four that change something makes the same calls the mouse would, so in an **offline** battle none of them reaches the server — used on a local turn in an online battle they send exactly what the mouse would. Since Wave 4a (issue #31) an eighth, `set_ai_sides`, has the computer play the player's side of an offline battle too (`ModAiSides`), and `set_ai_brain` takes a `side` and the near-best `margin` and `seed`. | Lets a test play and check a whole battle without synthesising mouse clicks — see [`driving-the-client.md`](./driving-the-client.md) → "Two channels". |
-| `src/engine/core/http/HttpAction.as` | Taps every outbound request (`doSend`) and raw response (`onResponseReceived`) into `ModBridge`, lazy-starting the host on the first transaction (`:136`, "PATCH begin"). | Lets a mod observe all server traffic without touching each individual action. |
+| `src/engine/core/http/HttpAction.as` | Taps every outbound request (`doSend`) and raw response (`onResponseReceived`) into `ModBridge`, lazy-starting the host on the first transaction (`:137`, "PATCH begin"). Cleans a refused request's reply before cutting it to 500 characters for the log (`debugResponseString`, #95). | Lets a mod observe all server traffic without touching each individual action. |
 | `src/engine/mod/ModGameSpeed.as` | **New file.** Holds one number, how many times faster than normal the game clock runs (1 to 8, normally 1). Read by `GameWrapper` and `BattleStateTurnAi`; set only by the bridge's `set_game_speed`. | BSF-Client #31 — a developer fast-forward so the match runner ([`match-runner.md`](./match-runner.md)) can play its battles faster. A separate class so the game's main loop does not depend on the bridge. |
 | `src/engine/mod/ModAiBrain.as` | **New file.** One switch: which brain the offline computer opponent thinks with, `dredge` (the original planner) or `search` (the same planner plus a one-move look-ahead, the default). Read by `BattleStateTurnAi` as each computer turn starts; set by the bridge's `set_ai_brain`. Since Wave 4a, one setting per side (`computer`, `player`), and the near-best pick for measuring runs: a margin (0, off, by default) and a random-number generator of its own, seeded over the bridge, separate from the game's dice. | BSF-Client #31, Wave 4 — lets the match runner compare both brains on one build. A bridge setting rather than a setting in `BattleFsmConfig`, because a second, stale copy of that class ships inside `gui\battle_initiative.swf` ([`architecture.md`](./architecture.md) → "Resource SWFs and runtime class resolution"), and because a static setting needs a rebuild to flip. |
 | `src/engine/mod/ModAiSides.as` | **New file.** One switch: whether the offline computer also plays the player's side (AI vs AI). Off by default; set by the bridge's `set_ai_sides`; read by `BattleStateNextTurn` as each turn starts and ignored in an online battle. | BSF-Client #31, Wave 4a — lets one brain play another head to head, the yardstick for later AI waves. |
+
+## Log privacy (6)
+
+Players share the game's log to report bugs, so it must not hold anything that lets someone sign in as
+them or shows who they are (BSF-Client #64, #95).
+
+| File | What changed | Why |
+|---|---|---|
+| `src/engine/core/logging/LogPrivacy.as` | **New file.** The rules. Removes registered secrets (session key, Steam proof, Discord hand-off key), the JSON fields `ModBridge` calls secret, chat text and player names in JSON, a session key in a web address, all but the last four digits of a Steam ID, and the Windows user name in a path. If a line can't be checked, a marker is logged in its place. | One place to read and test: `tests/log-privacy.test.js` runs this source without the game. |
+| `src/engine/core/logging/Logger.as` | `debug`, `info` and `error` pass their text through `LogPrivacy.scrub` first. | Every line goes through here, so error dumps and lines added later are covered too. |
+| `src/engine/session/Credentials.as` | Registers the session key as it is set. The log line keeps the user number and drops both names and the key. | The user number is how two logs of one broken battle are matched. |
+| `src/engine/session/Chat.as` | The two "received" log lines give the room, and the length or enter/exit, instead of the text and the name. | A chat line is plain text, which no general rule can recognise. |
+| `src/game/session/actions/AuthTxn.as` | Its three log lines drop the player's name and the session key. | — |
+| `src/game/session/actions/LogoutTxn.as` | Its log line drops the session key. | — |
 
 ## Offline player-vs-AI (14)
 
@@ -144,11 +158,11 @@ All four are **no-behavior-change** repairs of decompiler damage.
 
 ## Count reconciliation
 
-49 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 14 (offline AI) + 7 (gui) + 2 (resource) +
+55 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 6 (log privacy) + 14 (offline AI) + 7 (gui) + 2 (resource) +
 4 (board/landscape) + 4 (fonts) + 1 (audio) + 1 (saga) + 2 (view). Of these, **~11 are pure
 decompiler-artifact repairs** with no behavior change (`ResourceTree`, the four
 board/landscape repairs, the four font repairs, `NullSoundDriver`, and `TutorialTooltip`) — the honest "real
-fork behavior" surface is closer to **~38 files**.
+fork behavior" surface is closer to **~44 files**.
 
 `†` marks files that are also on the **12-stale-file list** (where the 2013 mirror is stale and the
 decompile is authoritative — see [`reference-codebases.md`](./reference-codebases.md)): `BattleBoard`,

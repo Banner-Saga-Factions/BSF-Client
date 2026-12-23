@@ -1256,6 +1256,14 @@ package game.cfg
       
       public function showNews() : void
       {
+         // PATCH (#377): with no news there is nothing to show. The stock game opened an empty window here,
+         // by itself after signing in and from the options panel's News button, and saved an empty date,
+         // so the window came back at the next launch.
+         if(news.entries.length == 0)
+         {
+            logger.info("GameConfig.showNews: no news to show");
+            return;
+         }
          var _loc1_:Date = globalPrefs.getPref("news_date");
          var _loc3_:Date = news.getLastDate();
          globalPrefs.setPref("news_date",_loc3_);

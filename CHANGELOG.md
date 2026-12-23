@@ -19,11 +19,12 @@ The small cross closes the line until the next launch.
 
 The original game also asked the old studio's website for a news file on every launch, which showed that
 website your internet address and game version. The file is long gone, so nothing is lost: the game no
-longer asks.
+longer asks. With no news to show, the empty news window no longer opens by itself after you sign in, and
+the News button in the options panel does nothing.
 
 *Technical:* new `src/game/gui/PrivacyLine.as`, added last in `GameMainAir.doSetup` and placed by
 `resizeHandler`. New overlay `src/game/cfg/GameConfig.as` sets an empty `NewsDef` instead of loading
-`news.json`. New test: `tests/privacy-line.test.js`. BSF-Custom-Server #377.
+`news.json`, and its `showNews` returns when there are no entries. New test: `tests/privacy-line.test.js`. BSF-Custom-Server #377.
 
 ### The game's log no longer holds your sign-in, your chat or your Windows name
 

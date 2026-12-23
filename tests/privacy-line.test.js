@@ -37,3 +37,25 @@ test('the game asks no address for news at launch', () => {
   assert.doesNotMatch(text, /URLLoader|URLRequest|news\.json/);
   assert.match(text, /news = new NewsDef\(\);/, 'the news popup reads this, so it must never be empty');
 });
+
+test('no news means no news window', () => {
+  const text = code('game/cfg/GameConfig.as');
+  const start = text.indexOf('public function showNews()');
+  assert.ok(start > 0, 'GameConfig.as no longer has showNews');
+  // Runs the real function: without its types it is also JavaScript.
+  const body = text.slice(text.indexOf('{', start) + 1, text.lastIndexOf('}', text.lastIndexOf('}', text.lastIndexOf('}') - 1) - 1));
+  const run = new Function('news', 'globalPrefs', 'pageManager', 'logger', body.replace(/:(Date|int)\b/g, ''));
+  const call = entries => {
+    const done = [];
+    const news = {
+      entries,
+      getLastDate: () => (entries.length ? entries[entries.length - 1].date : null),
+      findFirstIndexAfterDate: () => -1,
+    };
+    const prefs = { getPref: () => null, setPref: name => done.push(name) };
+    run(news, prefs, { showNews: () => done.push('window') }, { info() {} });
+    return done;
+  };
+  assert.deepStrictEqual(call([]), [], 'an empty list must open nothing and save nothing');
+  assert.deepStrictEqual(call([{ date: new Date() }]), ['news_date', 'window'], 'real news must still open it');
+});

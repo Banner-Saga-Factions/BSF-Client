@@ -434,6 +434,12 @@ player's chat line or name inside an ordinary sentence: the cleaning knows field
 meaning. The rules are in `src/engine/core/logging/LogPrivacy.as`; test them without the game with
 `node --test tests/log-privacy.test.js`.
 
+**A clean log under the debug launcher proves nothing about the packaged game's log.** The packaged game
+loads the sound and Steam add-ons, whose old copies of some classes replace ours; the debug launcher has no
+add-ons. The first version of the cleaning was clean here and leaked in the packaged game (#95). Check a
+change to logging on a bundle: start it, quit, and look for `[user folder]` in the log and for no Windows
+user name. Why: [`architecture.md`](./architecture.md) → "The add-ons replace same-named classes too".
+
 **Trap 1 — the launcher's copy is buffered and can be lost entirely.** `run-adl.ps1` pipes the game's
 output through `Tee-Object`, which holds it until the pipeline finishes. While the game runs, that file
 still contains **the previous session**, and if you force-kill the process the current session's copy is

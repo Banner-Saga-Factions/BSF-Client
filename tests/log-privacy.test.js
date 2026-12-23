@@ -10,7 +10,8 @@
 // That class is written in the part of ActionScript that is also JavaScript once the type labels
 // (`name:String`) are removed, so this file removes them and runs the real source. It is not a
 // copy of the rules. What it cannot show is a difference between the two languages' pattern
-// matching, or that the built game uses the class: that needs the check in the running game.
+// matching, or that the built game uses the class: that needs the check in the packaged game. The
+// debug launcher is not enough (tests/addon-classes.test.js says why).
 
 'use strict';
 
@@ -223,15 +224,25 @@ test('ordinary lines are left exactly as they were', () => {
 // The places that use them
 // ---------------------------------------------------------------------------
 
-test('Logger cleans every line, at all three levels, before any target sees it', () => {
-  const text = code('engine/core/logging/Logger.as');
+test('CleaningLogger cleans every line, at all three levels, before any target sees it', () => {
+  const text = code('engine/core/logging/CleaningLogger.as');
+  assert.match(text, /class CleaningLogger extends Logger/);
   for (const level of ['debug', 'info', 'error']) {
-    const body = new RegExp(`function ${level}\\(param1:String\\)[\\s\\S]*?\\n      }\\n`).exec(text);
-    assert.ok(body, `no ${level}()`);
-    const cleaned = body[0].indexOf('param1 = LogPrivacy.scrub(param1)');
-    assert.ok(cleaned >= 0, `${level}() does not clean its text`);
-    assert.ok(cleaned < body[0].indexOf(`_loc3_.${level}(`), `${level}() cleans too late`);
+    assert.match(
+      text,
+      new RegExp(`override public function ${level}\\(param1:String\\)[^}]*super\\.${level}\\(LogPrivacy\\.scrub\\(param1\\)\\);`),
+      `${level}() does not clean its text`
+    );
+    // Any other way out of the class would be a line that was never cleaned.
+    assert.strictEqual(text.split(`super.${level}(`).length, 2, `${level}() passes text on twice`);
   }
+});
+
+test('the logger the game writes its log through is the cleaning one', () => {
+  // Not Log.getLogger: that makes a plain Logger, and in the packaged game the sound add-on's own.
+  const text = code('game/view/GameWrapper.as');
+  assert.match(text, /logger = new CleaningLogger\("TBS-" \+ param1\);/);
+  assert.doesNotMatch(text, /Log\.getLogger/);
 });
 
 test('the lines that existed to print a secret or a chat message no longer do', () => {

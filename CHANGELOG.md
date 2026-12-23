@@ -22,7 +22,10 @@ the Steam ID. Signing in, chat and battles work as before; only the
 log's text changed. Logs made by earlier versions still hold all of this, so don't share an old one
 without removing it.
 
-*Technical:* every log line goes through `Logger.as`, which now cleans it with the new `LogPrivacy.as`.
+*Technical:* every log line goes through the new `CleaningLogger.as`, which cleans it with the new
+`LogPrivacy.as`. The first version put that step in `Logger.as`, where it never ran in the packaged game: the
+sound add-on carries its own `Logger`, which replaces ours. `tests/addon-classes.test.js` now fails when a
+patched file has the same class name as one in an add-on.
 That reuses the mod bridge's list of secret fields and adds chat text and player names. The lines in
 `Credentials.as`, `AuthTxn.as`, `LogoutTxn.as`, `Chat.as` and `AuthState.as` that printed a key, a name
 or a player's message no longer do. The mod bridge also hides the Steam proof in the sign-out request

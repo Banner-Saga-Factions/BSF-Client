@@ -2,8 +2,8 @@ package game.view
 {
    import engine.core.cmd.Cmd;
    import engine.core.cmd.CmdExec;
+   import engine.core.logging.CleaningLogger;
    import engine.core.logging.ILogger;
-   import engine.core.logging.Log;
    import engine.core.logging.targets.DebugLogTarget;
    import engine.core.logging.targets.TraceLogTarget;
    import engine.core.util.AppInfo;
@@ -66,7 +66,9 @@ package game.view
       {
          super();
          name = "wrapper_" + param2.ordinal;
-         logger = Log.getLogger("TBS-" + param1);
+         // PATCH (#95): not Log.getLogger, which makes a plain Logger. CleaningLogger takes secrets and
+         // personal details out of every line, in the packaged game too.
+         logger = new CleaningLogger("TBS-" + param1);
          logger.addTarget(new TraceLogTarget());
          var _loc5_:DebugLogTarget = new DebugLogTarget();
          logger.addTarget(_loc5_);

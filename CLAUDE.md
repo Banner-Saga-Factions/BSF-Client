@@ -12,7 +12,7 @@ The full ~1,272-file AS3 source lives in `_decompiled/` (gitignored, generated b
 | `scripts/decompile.ps1` | Runs JPEXS to export the full AS3 source into `_decompiled/` |
 | `scripts/apply-patches.ps1` | Copies `src/` onto `_decompiled/` |
 | `scripts/build.ps1` | Compiles with `amxmlc`, packages with `adt` |
-| `tests/` | Tests that drive the **real running game** over the mod bridge — no framework to install, run with `node --test` from this folder. See [`docs/driving-the-client.md`](./docs/driving-the-client.md) → "The first automated test" |
+| `tests/` | Tests that drive the **real running game** over the mod bridge, and two that only read files (`addon-classes`, `log-privacy`) — no framework to install, run with `node --test` from this folder. See [`docs/driving-the-client.md`](./docs/driving-the-client.md) → "The first automated test" |
 
 Key patch files (a representative subset — the full inventory is [`docs/patch-inventory.md`](./docs/patch-inventory.md)):
 
@@ -55,7 +55,7 @@ powershell ./scripts/build.ps1 -Target windows   # or: android, ios
 
 ## Pre-commit check
 
-A pre-commit hook compiles the patched client automatically (`scripts/apply-patches.ps1` then `scripts/build.ps1`, compile-only — no packaging) — commits are blocked if the compile fails. It deliberately never runs anything under `tests/`: those drive the real running game over the mod bridge, and launching it automatically on every commit would need a display and could hang.
+A pre-commit hook compiles the patched client automatically (`scripts/apply-patches.ps1` then `scripts/build.ps1`, compile-only — no packaging) — commits are blocked if the compile fails. It deliberately never runs anything under `tests/`: some drive the real running game over the mod bridge, and launching it automatically on every commit would need a display and could hang.
 
 The hook is installed by running `yarn install` in this folder once; a fresh clone has none until then. Once installed, every commit needs `AIR_HOME` (the HARMAN AIR SDK) set and `_decompiled/` present — without them even a documentation-only commit is blocked. The check compiles the working folder, so unstaged edits are compiled too. A new worktree has no `_decompiled/`: copy the main checkout's in, never link it, because `apply-patches.ps1` writes into it. Made from inside `bsf-client`, a sibling worktree path is `../../BSF-client-<topic>`; `../` lands inside the `BSF` folder.
 
@@ -80,6 +80,7 @@ Every pull request also gets a **report-only** check on GitHub (`.github/workflo
 - **No Refactoring:** Extend existing classes. Do not rewrite working legacy logic unless explicitly asked.
 - **Patch files only:** Only add files under `src/` that differ from the original decompile. Do not commit the full `_decompiled/` tree.
 - **Resource gui SWFs are a patch blind spot:** the client loads `game.gui.*` UI classes from separate resource SWFs at runtime (`great_hall.swf`, `battle_initiative.swf`, …) that bundle a **stale, symbol-linked** copy your `src/` rebuild cannot touch. Before patching anything UI-related, know whether the broken reference is symbol-linked (needs a JPEXS bytecode patch) or by-name (a shim/reroute reaches it) — see [`docs/architecture.md`](./docs/architecture.md) → "Resource SWFs and runtime class resolution".
+- **The add-ons are a second one:** in the packaged game the sound add-on's 2013 `Logger` replaces ours, while under the debug launcher ours runs. Other classes the add-ons carry probably behave the same. Put the change in a class with a new name, run `node --test tests/addon-classes.test.js`, and check it on a packaged build — see [`docs/architecture.md`](./docs/architecture.md) → "The add-ons replace same-named classes too".
 
 ## AS3 Coding Standards
 

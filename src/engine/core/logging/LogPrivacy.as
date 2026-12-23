@@ -7,8 +7,8 @@ package engine.core.logging
     * LogPrivacy — NEW FILE (not in original decompile). BSF patch (#64, #95).
     *
     * Players share the game's log to report bugs, so it must not hold anything that lets someone
-    * sign in as them or shows who they are. Logger passes every line through scrub() before any
-    * target (file, console, trace) sees it, so a line added later is covered too.
+    * sign in as them or shows who they are. CleaningLogger passes every line through scrub() before
+    * any target (file, console, trace) sees it, so a line added later is covered too.
     *
     * What scrub() takes out:
     *   - values handed to protect(): the session key, the Steam proof, the Discord hand-off key;

@@ -65,7 +65,7 @@ them or shows who they are (BSF-Client #64, #95).
 | File | What changed | Why |
 |---|---|---|
 | `src/engine/core/logging/LogPrivacy.as` | **New file.** The rules. Removes registered secrets (session key, Steam proof, Discord hand-off key), the JSON fields `ModBridge` calls secret, chat text and player names in JSON, a session key in a web address, all but the last four digits of a Steam ID, and the Windows user name in a path. If a line can't be checked, a marker is logged in its place. | One place to read and test: `tests/log-privacy.test.js` runs this source without the game. |
-| `src/engine/core/logging/Logger.as` | `debug`, `info` and `error` pass their text through `LogPrivacy.scrub` first. | Every line goes through here, so error dumps and lines added later are covered too. |
+| `src/engine/core/logging/CleaningLogger.as` | **New file.** A `Logger` whose `debug`, `info` and `error` pass their text through `LogPrivacy.scrub` first. `GameWrapper` makes it. | Every line goes through here, so error dumps and lines added later are covered too. A new class rather than a patched `Logger`, because the sound add-on's own `Logger` replaces ours in the packaged game ([`architecture.md`](./architecture.md) → "The add-ons replace same-named classes too"). |
 | `src/engine/session/Credentials.as` | Registers the session key as it is set. The log line keeps the user number and drops both names and the key. | The user number is how two logs of one broken battle are matched. |
 | `src/engine/session/Chat.as` | The two "received" log lines give the room, and the length or enter/exit, instead of the text and the name. A chat line the server itself wrote is still printed. | A chat line is plain text, which no general rule can recognise. |
 | `src/game/session/actions/AuthTxn.as` | Its three log lines drop the player's name and the session key. | — |
@@ -151,7 +151,7 @@ All four are **no-behavior-change** repairs of decompiler damage.
 
 | File | What changed | Why |
 |---|---|---|
-| `src/game/view/GameWrapper.as` | Multiplies each frame's elapsed time by the game speed before handing it on (`:206`). | `[Inference]` BSF-Client #31 — the one place the game learns how much time has passed, so scaling it fast-forwards everything that animates. Normally ×1, which changes nothing. |
+| `src/game/view/GameWrapper.as` | Multiplies each frame's elapsed time by the game speed before handing it on (`:208`). Makes a `CleaningLogger` instead of asking `Log` for a plain one (#95). | `[Inference]` BSF-Client #31 — the one place the game learns how much time has passed, so scaling it fast-forwards everything that animates. Normally ×1, which changes nothing. |
 | `src/game/view/TutorialTooltip.as` | Hand-repaired: the CLI decompile of this file was badly corrupted (unrecoverable) (`:12`). | **No behavior change** — a rescue of a file JPEXS could not lift cleanly. |
 
 ---

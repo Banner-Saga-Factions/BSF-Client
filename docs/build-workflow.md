@@ -107,7 +107,7 @@ After this, `_decompiled/` mirrors the package layout described in [`subsystem-i
 
 ## Step 2 — `apply-patches.ps1`
 
-Copies every file under `src/` onto its mirror path in `_decompiled/`, overwriting the decompiled version. Idempotent — running it twice in a row is harmless. It never removes anything: when a patch file is deleted from `src/`, its last version stays in `_decompiled/` and is still compiled until you run `decompile.ps1` again.
+Copies every file under `src/` onto its mirror path in `_decompiled/`, overwriting the decompiled version. Idempotent — running it twice in a row is harmless. It never removes anything: when a patch file is deleted from `src/`, its last version stays in `_decompiled/` and may still be compiled.
 
 Today's `src/` is intentionally small:
 
@@ -230,7 +230,7 @@ The decompile is ~95 % compilable as-is. The 5 % that fails almost always falls 
 | `Cannot resolve attribute` on a `private` field | A method references a private field of another class — decompile artifact, not real source. | Make the field `internal` or add a public getter, in `src/`.                                              |
 | Compile loops forever                           | A circular `import` was reconstructed incorrectly.                                          | Move the offending `import` block to the top of the file or fold the class into its caller.               |
 
-Patches **belong in `src/`**, never in `_decompiled/` — anything in `_decompiled/` is wiped on the next `decompile.ps1` run.
+Patches **belong in `src/`**, never in `_decompiled/`.
 
 For deeper guidance on AS3 patch hygiene, see [`bsf-client/CLAUDE.md`](../CLAUDE.md) → "AS3 Coding Standards" and "Refactoring Protocol".
 

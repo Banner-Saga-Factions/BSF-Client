@@ -435,7 +435,7 @@ meaning. The rules are in `src/engine/core/logging/LogPrivacy.as`; test them wit
 `node --test tests/log-privacy.test.js`.
 
 **A clean log under the debug launcher proves nothing about the packaged game's log.** The packaged game
-loads the sound and Steam add-ons, whose old copies of some classes replace ours; the debug launcher has no
+loads the sound add-on, whose old `Logger` replaces ours; the debug launcher has no
 add-ons. The first version of the cleaning was clean here and leaked in the packaged game (#95). Check a
 change to logging on a bundle: start it, quit, and look for `[user folder]` in the log and for no Windows
 user name. Why: [`architecture.md`](./architecture.md) → "The add-ons replace same-named classes too".

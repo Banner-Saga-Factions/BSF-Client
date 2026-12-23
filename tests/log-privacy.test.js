@@ -247,7 +247,7 @@ test('the logger the game writes its log through is the cleaning one', () => {
 });
 
 test('no patched file makes a plain logger', () => {
-  // MockGuiContext is stock test code that nothing in the game uses.
+  // MockGuiContext is test code that nothing in the game uses.
   const makers = fs
     .readdirSync(path.join(ROOT, 'src'), { recursive: true })
     .map(file => String(file).split(path.sep).join('/'))

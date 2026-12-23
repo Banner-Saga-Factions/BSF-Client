@@ -5,11 +5,11 @@
 //   node --test tests/addon-classes.test.js
 //
 // The sound and Steam add-ons each carry their own 2013 copies of some of the game's classes. In the
-// packaged game those copies replace ours, so a file in src/ with the same class name is
-// compiled in and then never used. The debug launcher (run-adl.ps1) runs without the add-ons, so
-// there our copy does run and everything looks fine. That is how the log cleaning of #95 passed every
-// check and still leaked in the packaged game. See docs/architecture.md, "The add-ons replace
-// same-named classes too".
+// packaged game the sound add-on's Logger replaces ours, and the others probably do the same: a file
+// in src/ with the same class name is compiled in and then never used. The debug launcher (run-adl.ps1)
+// runs without the add-ons, so there our copy does run and everything looks fine. That is how the log
+// cleaning of #95 passed every check and still leaked in the packaged game. See docs/architecture.md,
+// "The add-ons replace same-named classes too".
 
 'use strict';
 

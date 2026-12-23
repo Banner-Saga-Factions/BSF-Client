@@ -225,7 +225,7 @@ The endgame screen rendering lives under `game/view/...battle...` (UI layer — 
 
 When a battle desyncs at turn 0, the cause is almost always one of:
 
-1. **Different `account_id`s between sides** — see [Entity ID format](#entity-id-format--the-lockstep-contract). Confirm both clients log the same `Credentials.userId` for the opponent (`Credentials.sessionKey` log line at `Credentials.as:126`).
+1. **Different `account_id`s between sides** — see [Entity ID format](#entity-id-format--the-lockstep-contract). Confirm both clients log the same `Credentials.userId` for the opponent (the `Credentials.sessionKey <user number> received` log line, `src/engine/session/Credentials.as:141`; it no longer shows the key or the names).
 2. **Different unit_def_ids** — usually because one party's `defs[]` (server-side) is out of date. Force-reload the party from `/account/info`.
 3. **Different RNG seeds** — both clients should log `Turn Hash:` with the same `hashStr` for the same turn. If `hashStr` matches but `hash` differs, that's a `Hash.DJBHash` implementation bug (extremely unlikely — both sides use the same compiled SWF).
 

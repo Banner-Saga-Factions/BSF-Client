@@ -1,6 +1,7 @@
 package engine.mod
 {
    import engine.core.logging.ILogger;
+   import engine.core.logging.LogPrivacy;
    import flash.desktop.NativeApplication;
    import flash.desktop.NativeProcess;
    import flash.desktop.NativeProcessStartupInfo;
@@ -41,7 +42,8 @@ package engine.mod
     * REDACTION: values of SECRET_FIELDS are stripped from every line in both
     * directions, matched by field name rather than by transaction so a hook site
     * added later cannot forget to opt in. Fails closed on a body that names a
-    * secret but will not parse.
+    * secret but will not parse. The session key also ends almost every web
+    * address, which has no field to name; LogPrivacy.scrub takes it out of "url".
     *
     * LIMIT: this redacts a FIELD, not a secret. {"password":"x"} is caught;
     * {"note":"the password is x"} is not, because no field is named. If a route
@@ -77,17 +79,19 @@ package engine.mod
        *  added later cannot forget to opt in, and a route that starts echoing a
        *  session key is covered the day it does. `password` and
        *  `steam_auth_ticket` ride out in the login request; `session_key` and
-       *  `steamCredentials` come back in its reply. */
-      private static const SECRET_FIELDS:Array = ["password","steam_auth_ticket","session_key","steamCredentials"];
+       *  `steamCredentials` come back in its reply; `steam_ticket` is the Steam
+       *  proof again, in the sign-out request. Public because the game's own log
+       *  hides the same fields (LogPrivacy, #95): one list, two readers. */
+      public static const SECRET_FIELDS:Array = ["password","steam_auth_ticket","steam_ticket","session_key","steamCredentials"];
 
       /** Secret fields whose name is too common a word to look for bare — a body is
        *  scrubbed for these only when it holds the quoted JSON name ("key"), so a
        *  reply that merely contains the letters is not parsed, or replaced whole
        *  when it will not parse. `key` is the Discord hand-off key (#2): it comes
        *  back in the hand-off reply and rides out in every "done yet?" request. */
-      private static const QUOTED_SECRET_FIELDS:Array = ["key"];
+      public static const QUOTED_SECRET_FIELDS:Array = ["key"];
 
-      private static const REDACTED:String = "[redacted]";
+      public static const REDACTED:String = "[redacted]";
 
       /** Depth cap for the redaction walk — bodies are wire JSON, not cyclic
        *  object graphs, but a cap keeps a malformed one from spinning. */
@@ -290,7 +294,7 @@ package engine.mod
             var head:String = JSON.stringify({
                "event":"HTTP_RESPONSE",
                "txn":txn,
-               "url":url,
+               "url":LogPrivacy.scrub(url),
                "status":status,
                "success":ok
             });
@@ -315,7 +319,7 @@ package engine.mod
             var envelope:Object = {
                "event":"HTTP_REQUEST",
                "txn":txn,
-               "url":url
+               "url":LogPrivacy.scrub(url)
             };
             var rawBody:String = null;
             if(body is String)
@@ -598,7 +602,7 @@ package engine.mod
          }
          catch(e:Error)
          {
-            logInfo("ModBridge dropped malformed line: " + line.substring(0,200));
+            logInfo("ModBridge dropped malformed line: " + LogPrivacy.scrub(line).substring(0,200));
             return;
          }
          try

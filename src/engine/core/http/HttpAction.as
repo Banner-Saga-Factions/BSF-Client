@@ -1,6 +1,7 @@
 package engine.core.http
 {
    import engine.core.logging.ILogger;
+   import engine.core.logging.LogPrivacy; // PATCH (#95)
    import engine.mod.ModBridge; // PATCH: mod-bridge HTTP tap
    import flash.errors.IllegalOperationError;
    import flash.events.TimerEvent;
@@ -221,7 +222,8 @@ package engine.core.http
       
       public function get debugResponseString() : String
       {
-         return m_response ? m_response.substring(0,500).split("\n").join("") : null;
+         // PATCH (#95): cleaned before the cut. Half a session key would no longer look like one.
+         return m_response ? LogPrivacy.scrub(m_response).substring(0,500).split("\n").join("") : null;
       }
       
       protected function onResponseReceived(param1:String, param2:Boolean, param3:int) : void

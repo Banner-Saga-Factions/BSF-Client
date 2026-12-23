@@ -107,7 +107,7 @@ After this, `_decompiled/` mirrors the package layout described in [`subsystem-i
 
 ## Step 2 — `apply-patches.ps1`
 
-Copies every file under `src/` onto its mirror path in `_decompiled/`, overwriting the decompiled version. Idempotent — running it twice in a row is harmless.
+Copies every file under `src/` onto its mirror path in `_decompiled/`, overwriting the decompiled version. Idempotent — running it twice in a row is harmless. It never removes anything: when a patch file is deleted from `src/`, its last version stays in `_decompiled/` and is still compiled until you run `decompile.ps1` again.
 
 Today's `src/` is intentionally small:
 

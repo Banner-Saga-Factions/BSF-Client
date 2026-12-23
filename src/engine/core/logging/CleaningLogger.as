@@ -9,7 +9,7 @@ package engine.core.logging
     * takes secrets and personal details out here, before any target sees the text.
     *
     * WHY NOT IN Logger ITSELF: the sound add-on carries its own 2013 copy of Logger, and in the
-    * packaged game that copy is loaded first and replaces ours. A cleaning step written there runs
+    * packaged game that copy replaces ours. A cleaning step written there runs
     * under the debug launcher, which has no add-ons, and never in a player's game. The same goes
     * for Log, so do not go back to Log.getLogger. This name is in no add-on, and must stay so:
     * tests/addon-classes.test.js checks it. See docs/architecture.md, "The add-ons replace

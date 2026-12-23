@@ -242,7 +242,18 @@ test('the logger the game writes its log through is the cleaning one', () => {
   // Not Log.getLogger: that makes a plain Logger, and in the packaged game the sound add-on's own.
   const text = code('game/view/GameWrapper.as');
   assert.match(text, /logger = new CleaningLogger\("TBS-" \+ param1\);/);
-  assert.doesNotMatch(text, /Log\.getLogger/);
+  // This hands it to AppInfo, which adds the log file to it.
+  assert.match(text, /param2\.init\(logger\);/);
+});
+
+test('no patched file makes a plain logger', () => {
+  // MockGuiContext is stock test code that nothing in the game uses.
+  const makers = fs
+    .readdirSync(path.join(ROOT, 'src'), { recursive: true })
+    .map(file => String(file).split(path.sep).join('/'))
+    .filter(file => file.endsWith('.as') && file !== 'game/gui/mock/MockGuiContext.as')
+    .filter(file => /new Logger\(|Log\.getLogger/.test(code(file)));
+  assert.deepStrictEqual(makers, []);
 });
 
 test('the lines that existed to print a secret or a chat message no longer do', () => {

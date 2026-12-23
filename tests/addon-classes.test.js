@@ -5,7 +5,7 @@
 //   node --test tests/addon-classes.test.js
 //
 // The sound and Steam add-ons each carry their own 2013 copies of some of the game's classes. In the
-// packaged game those copies are loaded first and win, so a file in src/ with the same class name is
+// packaged game those copies replace ours, so a file in src/ with the same class name is
 // compiled in and then never used. The debug launcher (run-adl.ps1) runs without the add-ons, so
 // there our copy does run and everything looks fine. That is how the log cleaning of #95 passed every
 // check and still leaked in the packaged game. See docs/architecture.md, "The add-ons replace
@@ -15,6 +15,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -76,8 +77,12 @@ const ADDON_CLASSES = [
 ];
 
 /** Same name as an add-on class, and safe: our copy only repairs what the decompiler broke, so it
- *  does what the add-on's copy does. Never add a file here that changes what the game does. */
-const SAME_BEHAVIOUR = ['engine.resource.ResourceTree', 'engine.sound.NullSoundDriver'];
+ *  does what the add-on's copy does. Never add a file here that changes what the game does. Each has
+ *  the SHA-256 of its text, because players would not get an edit to it. */
+const SAME_BEHAVIOUR = {
+  'engine.resource.ResourceTree': '36b11e612d3c396910ecaf409b38fc0fd1c83b00ee32db4fee9f1b4a28f78568',
+  'engine.sound.NullSoundDriver': '74e776439e7611706b3462f9ad53f0b7f71945d7373aba3a6a1e286fa51ab37e',
+};
 
 function patchedClasses() {
   return fs
@@ -90,7 +95,7 @@ function patchedClasses() {
 test('no patched file has the same class name as one in an add-on', () => {
   const patched = patchedClasses();
   assert.ok(patched.length > 40, `only ${patched.length} patched files found: is src/ where this test looks?`);
-  const replaced = patched.filter(name => ADDON_CLASSES.includes(name) && !SAME_BEHAVIOUR.includes(name));
+  const replaced = patched.filter(name => ADDON_CLASSES.includes(name) && !(name in SAME_BEHAVIOUR));
   assert.deepStrictEqual(
     replaced,
     [],
@@ -100,8 +105,16 @@ test('no patched file has the same class name as one in an add-on', () => {
 
 test('the list of harmless ones has no leftovers', () => {
   const patched = patchedClasses();
-  for (const name of SAME_BEHAVIOUR) {
+  for (const name of Object.keys(SAME_BEHAVIOUR)) {
     assert.ok(patched.includes(name) && ADDON_CLASSES.includes(name), `${name} no longer needs its exception`);
+  }
+});
+
+test('the harmless ones have not been edited', () => {
+  for (const [name, expected] of Object.entries(SAME_BEHAVIOUR)) {
+    const text = fs.readFileSync(`${path.join(SRC, ...name.split('.'))}.as`, 'utf8').replace(/\r\n/g, '\n');
+    const actual = crypto.createHash('sha256').update(text).digest('hex');
+    assert.strictEqual(actual, expected, `${name} was edited, but the packaged game runs the add-on's copy instead`);
   }
 });
 

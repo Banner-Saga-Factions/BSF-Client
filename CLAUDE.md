@@ -12,7 +12,7 @@ The full ~1,272-file AS3 source lives in `_decompiled/` (gitignored, generated b
 | `scripts/decompile.ps1` | Runs JPEXS to export the full AS3 source into `_decompiled/` |
 | `scripts/apply-patches.ps1` | Copies `src/` onto `_decompiled/` |
 | `scripts/build.ps1` | Compiles with `amxmlc`, packages with `adt` |
-| `tests/` | Tests that drive the **real running game** over the mod bridge — no framework to install, run with `node --test` from this folder. See [`docs/driving-the-client.md`](./docs/driving-the-client.md) → "The first automated test" |
+| `tests/` | Tests that drive the **real running game** over the mod bridge, and two that only read files (`addon-classes`, `log-privacy`) — no framework to install, run with `node --test` from this folder. See [`docs/driving-the-client.md`](./docs/driving-the-client.md) → "The first automated test" |
 
 Key patch files (a representative subset — the full inventory is [`docs/patch-inventory.md`](./docs/patch-inventory.md)):
 
@@ -80,7 +80,7 @@ Every pull request also gets a **report-only** check on GitHub (`.github/workflo
 - **No Refactoring:** Extend existing classes. Do not rewrite working legacy logic unless explicitly asked.
 - **Patch files only:** Only add files under `src/` that differ from the original decompile. Do not commit the full `_decompiled/` tree.
 - **Resource gui SWFs are a patch blind spot:** the client loads `game.gui.*` UI classes from separate resource SWFs at runtime (`great_hall.swf`, `battle_initiative.swf`, …) that bundle a **stale, symbol-linked** copy your `src/` rebuild cannot touch. Before patching anything UI-related, know whether the broken reference is symbol-linked (needs a JPEXS bytecode patch) or by-name (a shim/reroute reaches it) — see [`docs/architecture.md`](./docs/architecture.md) → "Resource SWFs and runtime class resolution".
-- **The add-ons are a second one:** in the packaged game the sound and Steam add-ons' 2013 copies of classes such as `Logger` and `ResourceManager` replace ours, while under the debug launcher ours run. Put the change in a class with a new name, run `node --test tests/addon-classes.test.js`, and check it on a packaged build — see [`docs/architecture.md`](./docs/architecture.md) → "The add-ons replace same-named classes too".
+- **The add-ons are a second one:** in the packaged game the add-ons' 2013 copies of classes such as `Logger` and `ResourceManager` replace ours, while under the debug launcher ours run. Put the change in a class with a new name, run `node --test tests/addon-classes.test.js`, and check it on a packaged build — see [`docs/architecture.md`](./docs/architecture.md) → "The add-ons replace same-named classes too".
 
 ## AS3 Coding Standards
 

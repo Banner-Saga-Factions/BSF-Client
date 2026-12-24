@@ -72,9 +72,11 @@ All under `services/roster/...{urlCred}`. All POST except `GET services/roster/p
 | `services/roster/unit/stats/reset`            | `ResetStatsTxn.as` — nothing in the shipped game sends it: its only caller, `FactionsLegend.setStatsToMinimum` (`FactionsLegend.as:198`), is never called. BSF-Custom-Server #418 proposes removing the route. |
 | `services/roster/unit/variation{urlCred}/{unit_id}/{variation}/{lobby_id}` | `UnitVariationTxn.as` — served by `bsf-server` since 2026-08-29. The session key is **not** last here, so the server's session check matches this exact address shape to find it. The trailing part is the **lobby id**, which the 2013 server used to tell the other player in the room that the unit had changed appearance. A player who is not in a room still sends a real number here — the client falls back to a personal lobby keyed to the player's own id — so do **not** expect `0` for the solo case, even though `0` is what the 2013 server treated as "no room to notify". |
 | `services/roster/unlock`                      | `RosterRowUnlockTxn.as`                                    |
-| `GET services/roster/parties`                 | none — server only; the game has no buttons yet (#91)      |
-| `POST services/roster/parties/save`           | none — server only; the game has no buttons yet (#91)      |
-| `POST services/roster/parties/delete`         | none — server only; the game has no buttons yet (#91)      |
+| `GET services/roster/parties`                 | `SavedPartiesFetchTxn.as`                                  |
+| `POST services/roster/parties/save`           | `SavePartyTxn.as`                                          |
+| `POST services/roster/parties/delete`         | `DeletePartyTxn.as`                                        |
+
+The last three are sent by the saved-parties panel on the Proving Grounds screen (`SavedPartiesPanel.as`, #91). **Loading a saved party has no route of its own:** the panel changes the party in the game, and `ProvingGroundsState` answers any change by sending `party/arrange` two seconds later, so closing the game within those two seconds loses the change, as it does after dragging a unit. The panel leaves out units the reply lists as `missing` first, because the server refuses a whole party for one of them. A failed save or delete is not sent again; the panel says it failed and asks for the list, since an answer can be lost after the server did the work.
 
 Server side: `protocol-cross-reference.md` → Roster ([local](../../bsf-server/docs/protocol-cross-reference.md#roster) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md#roster)).
 

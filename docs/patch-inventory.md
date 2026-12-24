@@ -12,11 +12,11 @@ buried in a plan.
 
 | What | Count | Notes |
 |---|---|---|
-| Patched/added `.as` overlays | **57** | The behavior + repair surface below. |
+| Patched/added `.as` overlays | **64** | The behavior + repair surface below. |
 | Embedded font glyph data | 3 `.cff` | `src/_assets/*.cff` — the outlines the three font wrappers re-embed. |
 | AIR descriptor | 1 | `META-INF/AIR/application.xml` — **outside `src/`**; declares the `extendedDesktop` profile (needed by the mod bridge's NativeProcess) and lists the platform ANEs (Adobe Native Extensions — bundled native-code plugins, e.g. Steamworks and FMOD). No `bsf://` link is needed: the Discord sign-in opens the browser and asks the server until the player is done. |
 
-**Two kinds of patch.** About a fifth of the 57 overlays change **no behavior at all** — they are
+**Two kinds of patch.** About a sixth of the 64 overlays change **no behavior at all** — they are
 faithful repairs of code the JPEXS decompiler mangled (illegal class names, lost imports, raw
 bytecode opcodes). The rest are real fork changes: signing in without Steam, offline AI, the mod
 bridge, gui compatibility, and a log that is safer to share. Each row below says which it is.
@@ -151,6 +151,21 @@ The add-on licence asks for a published privacy policy, with its address shown i
 | `src/game/gui/PrivacyLine.as` | **New file.** "Privacy policy: <address>" at the bottom right, above every page. Where it sits depends on the page, because the "?" help button moves, and in a battle it goes above the turn order bar when the window is too narrow for both. Clicking the text opens the browser; the cross removes the line until the next launch. | Built in code, not a dialog: a Steam player sees no sign-in screen, and the game shows one dialog at a time. |
 | `src/game/cfg/GameConfig.as` | `startLoading` no longer asks `stoicstudio.com` for `news.json`; it sets an empty `NewsDef`, as the stock game did when the request failed. `showNews` does nothing when there is no news, so the empty news window no longer opens after sign-in or from the options panel. | The request showed the player's IP address and game version to a server that is not ours, on every launch. The empty window came back at each launch, because no date was saved for it (BSF-Custom-Server #28). |
 
+## Saved parties (7)
+
+Five named parties a player can save, load and delete on the Proving Grounds screen (BSF-Client #91). The
+routes are in [`wire-protocol.md`](./wire-protocol.md) → *Roster*.
+
+| File | What changed | Why |
+|---|---|---|
+| `src/game/gui/page/ProvingGroundsPage.as` | Makes the panel once the screen is loaded and closes it with the screen. Not in the tutorial, which switches the screen off, and only where a changed party is sent to the server. | The screen itself lives in `pages.swf` and cannot be patched from `src/`, so the page that loads it adds the panel. The offline saga's party screen (`AssembleHeroesPage`) uses the same art but has no server party, so it is left alone. |
+| `src/game/gui/SavedPartiesPanel.as` | **New file.** The five slots, with Load, Save and Delete, in the empty space left of the roster. In a window squarer than about 16:10 that space is too small, so a "Saved parties" button under *Limits* opens the same panel over the roster's left edge. It lies just above the roster in the screen's own art, so the help pages and dialogs still cover it, and it shows only while the roster does. Its buttons are copies of the screen's own `common_button`. Load leaves out units the player no longer has and says so, and refuses a party over a class limit (a promotion can make one). | It reaches the roster without naming its class (`GuiRoster`), which would compile a second copy into the game. After a Load it tells the roster to redraw, because the roster does not notice a party it did not change itself. |
+| `src/game/gui/SavedPartyNameBox.as` | **New file.** Asks for the name. While it is open no key press reaches the game: one listener on the window, ahead of the game's own, stops them, and it goes when the box does. Enter and Escape act when the key is let go. | On this screen Escape goes back to town and Enter can open the chat. A held Escape would otherwise close the box and then leave the screen. |
+| `src/game/session/SavedParties.as` | **New file.** The rules that need no game objects: reading the list, cleaning a name, choosing which units to load. | `tests/saved-parties.test.js` runs this file. |
+| `src/game/session/actions/SavedPartiesFetchTxn.as` | **New file.** Asks for the list. | — |
+| `src/game/session/actions/SavePartyTxn.as` | **New file.** Saves one slot. Not sent again by the game when it fails. | A late second try could overwrite a newer save. |
+| `src/game/session/actions/DeletePartyTxn.as` | **New file.** Empties one slot. Not sent again when it fails. | — |
+
 ## Saga (1)
 
 | File | What changed | Why |
@@ -168,11 +183,11 @@ The add-on licence asks for a published privacy policy, with its address shown i
 
 ## Count reconciliation
 
-57 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 6 (log privacy) + 2 (privacy) + 14 (offline AI) + 7 (gui) + 2 (resource) +
+64 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 6 (log privacy) + 2 (privacy) + 7 (saved parties) + 14 (offline AI) + 7 (gui) + 2 (resource) +
 4 (board/landscape) + 4 (fonts) + 1 (audio) + 1 (saga) + 2 (view). Of these, **~11 are pure
 decompiler-artifact repairs** with no behavior change (`ResourceTree`, the four
 board/landscape repairs, the four font repairs, `NullSoundDriver`, and `TutorialTooltip`) — the honest "real
-fork behavior" surface is closer to **~46 files**.
+fork behavior" surface is closer to **~53 files**.
 
 `†` marks files that are also on the **12-stale-file list** (where the 2013 mirror is stale and the
 decompile is authoritative — see [`reference-codebases.md`](./reference-codebases.md)): `BattleBoard`,

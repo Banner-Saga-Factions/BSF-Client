@@ -13,7 +13,7 @@ been removed. The current download is on the
 
 ### A helper that plays one side of an online test battle
 
-Checking a change in the real game used to need a person to play each battle. A new helper plays this
+Checking a change in the real game used to need a person to play each online battle. A new helper plays this
 PC's side of an online battle on a local or test server; the other side is a second device. It is for
 testing only and never ships with the game.
 

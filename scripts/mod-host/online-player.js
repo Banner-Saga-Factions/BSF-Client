@@ -17,7 +17,7 @@
 // transcript.jsonl (what the game sent, except its answers to our commands. It holds names, player
 // numbers and chat, so never share it).
 //
-// First used 2026-12-23: it played one battle of 60 turns to the last unit against a Steam Deck.
+// An earlier version played one battle of 60 turns to the last unit against a Steam Deck (2026-12-23).
 'use strict';
 const fs = require('fs'), path = require('path');
 const TRANSCRIPT = path.join(__dirname, 'transcript.jsonl'), STATUS = path.join(__dirname, 'status.json');
@@ -56,10 +56,10 @@ async function playTurn(state) {
   }
   // Some melee units (Strongarm, Lancer) have a range number above 1, yet their basic attack reaches one
   // tile. The game names the attack even when it refuses it, and that name tells them from archers.
-  let melee = false;
+  let lo = min, hi = max;
   const swing = async args => {
     const r = await send('battle_attack', args);
-    if (/^abl_melee_/.test(r.ability || '')) melee = true;
+    if (/^abl_melee_/.test(r.ability || '')) lo = hi = 1; else if (/^abl_spear_/.test(r.ability || '')) lo = 1;
     return !!r.ok;
   };
   const attack = async e => (stat(me, 'strength') - stat(e, 'armor') <= 1 && await swing({ target: e.id, ability: 'armor' })) || swing({ target: e.id });
@@ -67,7 +67,7 @@ async function playTurn(state) {
   for (const e of foes) {
     if (Date.now() > deadline) return end('out of time, ended');
     if (await attack(e)) return 'attacked';      // the game judges the reach
-    const good = tiles.filter(t => { const g = gap(foot(me, t), foot(e)); return melee ? g === 1 : g >= min && g <= max; }).sort((a, b) => a.d - b.d);
+    const good = tiles.filter(t => { const g = gap(foot(me, t), foot(e)); return g >= lo && g <= hi; }).sort((a, b) => a.d - b.d);
     for (const t of good) {
       if (Date.now() > deadline) break;
       if (!await move(t)) continue;

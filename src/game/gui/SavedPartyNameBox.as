@@ -3,6 +3,7 @@ package game.gui
    import flash.display.MovieClip;
    import flash.display.Sprite;
    import flash.events.Event;
+   import flash.events.FocusEvent;
    import flash.events.KeyboardEvent;
    import flash.events.MouseEvent;
    import flash.text.TextField;
@@ -81,6 +82,7 @@ package game.gui
          addEventListener(Event.ADDED_TO_STAGE,addedHandler);
          addEventListener(Event.REMOVED_FROM_STAGE,removedHandler);
          addEventListener(MouseEvent.CLICK,clickHandler);
+         addEventListener(FocusEvent.KEY_FOCUS_CHANGE,keyFocusHandler);
       }
 
       private function addButton(box:Sprite, button:MovieClip, left:Number, handler:Function) : void
@@ -143,6 +145,12 @@ package game.gui
          {
             stage.focus = input;
          }
+      }
+
+      // Tab would move the keyboard to a unit on the screen below, and the typing would be lost.
+      private function keyFocusHandler(event:FocusEvent) : void
+      {
+         event.preventDefault();
       }
 
       private function saveHandler(event:MouseEvent) : void

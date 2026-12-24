@@ -320,6 +320,15 @@ Measured on this machine, on 2026-08-29, unless said otherwise.
   divide back down — reading a button's centre off a full 1938x1038 picture is a
   guess, and a guess is how you click the wrong thing.
 
+- **With Windows display scaling on, multiply before you click.** At 125% the picture is 1920
+  wide but the game fills only the left 1536 of it, and `click` wants screen pixels: multiply
+  both numbers by 1.25 (measured 2026-12-23, #91). Black bands on the right and at the bottom
+  of a maximised `shot` are the sign.
+
+- **To check typing, send real keys.** `System.Windows.Forms.SendKeys`, after checking that
+  `adl` owns the front window. Real keys showed Tab moving the keyboard out of a text box
+  (#91), which a key event made in code does not test.
+
 - **An account that has not finished the tutorial cannot land at camp.** It is sent
   to the tutorial instead, which reads as the wrong screen rather than a refusal
   (`FactionsState.as:64`), and a `ready loc_strand` simply waits out its ninety

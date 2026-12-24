@@ -219,7 +219,7 @@ Every `/services/*` route in this doc has a matching row in `bsf-server/docs/pro
 
 - `tourney/join` — client has it, server does not (M7+).
 
-If any new route is added to the client without a corresponding server entry, that's a wire-protocol break. The other way round can be deliberate: the three saved-parties routes exist on the server only, until the game gets its buttons (#91).
+If any new route is added to the client without a corresponding server entry, that's a wire-protocol break.
 
 > ⚠ **A route answered with `404` does not fail quietly — it fails forever.** **Twenty-five concrete kinds of request, across thirty routes**, re-send on failure (the full list is in [`mod-bridge.md`](./mod-bridge.md) → "The HTTP tap"), and `HttpAction.canRetry` re-sends on response code `0`, `404`, or `>= 500` with **no attempt cap**, every 1–2 s. So a route the client knows and the server answers `404` puts the client in a permanent re-send loop for the life of the process. That is why `bsf-server` answers an address it has not built — today `tourney/join` and the three in-app-purchase routes (`iap/init`, `iap/info`, `iap/finalize`) — with `400`, which the game does not re-send (`bsf-server/src/app.ts`, BSF-Custom-Server #164). The server-side rule this implies — never answer a permanent "no" with `404` or `5xx` — is written up in `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md)) → R10.
 

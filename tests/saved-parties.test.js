@@ -62,6 +62,7 @@ test('only units the player still has are loaded, in the saved order', () => {
   assert.deepStrictEqual(load(['a', 'gone', 'c']), ['a', 'c'], 'not in the game’s own roster');
   assert.deepStrictEqual(load(['a', 'b'], ['b']), ['a'], 'called missing by the server');
   assert.deepStrictEqual(load(['gone', 'b'], ['b']), []);
+  assert.deepStrictEqual(load(['a', 'b', 'a']), ['a', 'b'], 'the same unit twice');
 });
 
 test('a name is trimmed, cut to 24 letters, and blank means none', () => {
@@ -76,19 +77,19 @@ test('a name cannot change how a dialog is drawn', () => {
   assert.strictEqual(rules.escapeHtml('<b>&'), '&lt;b&gt;&amp;');
   const panel = code('game/gui/SavedPartiesPanel.as');
   for (const line of panel.split('\n').filter(l => /\b(tell|ask)\("/.test(l))) {
-    assert.doesNotMatch(line, /saved\.name(?!\))/, `a dialog shows a raw name: ${line.trim()}`);
+    assert.doesNotMatch(line.replaceAll('escapeHtml(saved.name)', ''), /saved\.name|partyName/, `a dialog shows a raw name: ${line.trim()}`);
   }
 });
 
-test('the three requests use the server’s addresses and are never re-sent', () => {
-  for (const [file, address, method] of [
-    ['SavedPartiesFetchTxn', 'services/roster/parties', 'GET'],
-    ['SavePartyTxn', 'services/roster/parties/save', 'POST'],
-    ['DeletePartyTxn', 'services/roster/parties/delete', 'POST'],
+test('the three requests use the server’s addresses and fields and are never re-sent', () => {
+  for (const [file, address, method, body] of [
+    ['SavedPartiesFetchTxn', 'services/roster/parties', 'GET', 'null'],
+    ['SavePartyTxn', 'services/roster/parties/save', 'POST', '{"slot":slot,"name":partyName,"party":party}'],
+    ['DeletePartyTxn', 'services/roster/parties/delete', 'POST', '{"slot":slot}'],
   ]) {
     const text = code(`game/session/actions/${file}.as`);
     assert.ok(text.includes(`PATH:String = "${address}";`), file);
-    assert.match(text, new RegExp(`super\\(PATH \\+ credentials\\.urlCred,HttpRequestMethod\\.${method},`));
+    assert.ok(text.replace(/\s/g, '').includes(`super(PATH+credentials.urlCred,HttpRequestMethod.${method},${body},callback,logger);`), file);
     assert.doesNotMatch(text, /resendOnFail/, file);
   }
 });

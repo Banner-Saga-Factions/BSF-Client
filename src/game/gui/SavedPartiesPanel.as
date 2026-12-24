@@ -397,8 +397,8 @@ package game.gui
             return;
          }
          var party:Vector.<String> = Vector.<String>(ids);
-         // The roster never lets a party over a class limit be put together, but a promotion can make one,
-         // and it can then be saved. Tried on a copy nobody listens to, with the great hall's own check.
+         // Saving does not check the class limits, so Load does, with the great hall's own check, on a copy
+         // nobody listens to.
          var trial:PartyDef = new PartyDef(config.legend.roster);
          trial.reset(party);
          var tooMany:String = trial.partyLimitsExceeded;

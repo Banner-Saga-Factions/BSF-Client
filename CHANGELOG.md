@@ -26,6 +26,15 @@ the News button in the options panel does nothing.
 `resizeHandler`. New overlay `src/game/cfg/GameConfig.as` sets an empty `NewsDef` instead of loading
 `news.json`, and its `showNews` returns when there are no entries. New test: `tests/privacy-line.test.js`. BSF-Custom-Server #377.
 
+### A helper that plays one side of an online test battle
+
+Checking a change in the real game used to need a person to play each online battle. A new helper plays this
+PC's side of an online battle on a local or test server; the other side is a second device. It is for
+testing only and never ships with the game.
+
+*Technical:* new `scripts/mod-host/online-player.js`; the `run-bsf-client` skill says when to offer it.
+[#115](https://github.com/Banner-Saga-Factions/BSF-Client/pull/115).
+
 ### The game's log no longer holds your sign-in, your chat or your Windows name
 
 Players share the game's log when they report a bug, and it held things nobody should share: the key

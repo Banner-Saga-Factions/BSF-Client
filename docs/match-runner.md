@@ -51,7 +51,7 @@ itself. Leave it alone: a click can steal a turn from the runner.
 
 **Nothing needs installing in the game folder.** For the length of the run, the start-up machinery
 points the game's helper setting (`mods\host.json`) at a small go-between, and it puts the old setting
-back afterwards. `scripts\install-mod-host.ps1` is only for the hand-run `host.js`.
+back afterwards. `scripts\install-mod-host.ps1` is not needed here.
 
 ### Choosing the computer's brain and the speed
 

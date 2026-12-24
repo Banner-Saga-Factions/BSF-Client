@@ -29,11 +29,12 @@ one.** Say which sides you can play and what only a person can do, such as signi
 
 | The check needs | Offer |
 | --- | --- |
-| A practice battle | **Both sides.** `node scripts\mod-host\runner.js --spectate --brains search,dredge`, see [`docs/match-runner.md`](../../../docs/match-runner.md) |
-| An online battle | **This PC's side**, with `scripts\mod-host\online-player.js`; its first lines say how to load it. The other side needs a second device, because two players on one PC do not get past the start of a battle in our build ([#51](https://github.com/Banner-Saga-Factions/BSF-Client/issues/51)). It can run the Steam copy. Nobody has to play it: a turn ends by itself when its clock runs out |
+| A practice battle | **Both sides.** `node scripts\mod-host\runner.js --spectate --brains search,dredge --battles 1`, see [`docs/match-runner.md`](../../../docs/match-runner.md) |
+| An online battle on the Steam build, such as a check of the server | **Both sides.** `bsf-server\launch-game-2p.ps1` puts two players in one window and starts their battle. Put the shipped game file back first (Setup, below). There is no bridge, so turns are clicked or run out; see [`docs/driving-the-client.md`](../../../docs/driving-the-client.md) → "Two players at once" |
+| An online battle on our build | **This PC's side**, with `scripts\mod-host\online-player.js`, on a local or test server only; its first lines say how to load it. Put the other side on a second device: when last tried, two players on one PC did not get past the start of a battle in our build ([#51](https://github.com/Banner-Saga-Factions/BSF-Client/issues/51)). It can run the Steam copy. Nobody has to play it: a turn ends by itself when its clock runs out, unless the battle was set to no clock |
 | A town screen | The clicking, with `driver.js` below |
 
-A person still signs in, starts the online match and works the second device. Never handle a password or a
+For an online battle on our build, a person still signs in, starts the match and works the second device. Never handle a password or a
 Steam login.
 
 ## Prerequisites

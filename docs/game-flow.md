@@ -23,8 +23,7 @@ saga town) → back to menu.
 
 Its states live in `game/session/states/` (**52 files**: ~48 actual states plus 4 helpers) and its
 server-bound actions in `game/session/actions/` (**24 files**). The boot hand-off from
-`architecture.md` lands in the first family below (`PreAuthState` → `LoginQueueState` → `AuthState` →
-`MainMenuState`).
+`architecture.md` lands in the first family below (`PreAuthState` → `AuthState` → … → `MainMenuState`).
 
 ## The generic `Fsm` / `State` base — documented once
 
@@ -69,7 +68,7 @@ patched or added — see [`patch-inventory.md`](./patch-inventory.md).)
 | `StartState` | First state after boot; engine/config bring-up. |
 | `FlashState` | Early splash / transition frame. `[Inference]` |
 | `PreAuthState` ★ | Gets a Steam auth ticket — **or**, if `overrideSteamId` is set (the `--steam_id` test route), substitutes `"override-authticket"`. When Steam gives nothing usable our build asks the player whether to sign in through Discord, and skips Steam when Discord is the saved choice; see [`wire-protocol.md`](./wire-protocol.md). |
-| `LoginQueueState` | Waits in the server's login queue. |
+| `LoginQueueState` | A login-queue screen that is never reached: `GameFsm` registers the state, but no transition leads to it. |
 | `AuthState` | Performs the login transaction and holds credentials. |
 | `AuthFailedState` | Login failed — surfaces the error. |
 | `AuthBuildMismatchState` | Client build doesn't match what the server expects. |

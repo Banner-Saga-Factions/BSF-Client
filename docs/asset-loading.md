@@ -17,8 +17,8 @@ It is consumed by far more than the UI: the battle board, animations, and sound 
 There is no global "asset system." The game holds **two** `ResourceManager` instances, built side by side in
 `game/cfg/GameConfig.as`:
 
-- **`resman`** (`GameConfig.as:429`) — general game assets (art, animations, data, sound), rooted at the asset path.
-- **`guiresman`** (`GameConfig.as:430`) — the UI resource SWFs (`great_hall.swf`, `battle_initiative.swf`, …),
+- **`resman`** (`GameConfig.as:423`) — general game assets (art, animations, data, sound), rooted at the asset path.
+- **`guiresman`** (`GameConfig.as:424`) — the UI resource SWFs (`great_hall.swf`, `battle_initiative.swf`, …),
   rooted at the gui path.
 
 Keeping them separate lets the UI SWFs live under their own root and be managed as a group. Two more facts frame

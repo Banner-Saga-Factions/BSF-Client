@@ -12,11 +12,11 @@ buried in a plan.
 
 | What | Count | Notes |
 |---|---|---|
-| Patched/added `.as` overlays | **55** | The behavior + repair surface below. |
+| Patched/added `.as` overlays | **57** | The behavior + repair surface below. |
 | Embedded font glyph data | 3 `.cff` | `src/_assets/*.cff` — the outlines the three font wrappers re-embed. |
 | AIR descriptor | 1 | `META-INF/AIR/application.xml` — **outside `src/`**; declares the `extendedDesktop` profile (needed by the mod bridge's NativeProcess) and lists the platform ANEs (Adobe Native Extensions — bundled native-code plugins, e.g. Steamworks and FMOD). No `bsf://` link is needed: the Discord sign-in opens the browser and asks the server until the player is done. |
 
-**Two kinds of patch.** About a fifth of the 55 overlays change **no behavior at all** — they are
+**Two kinds of patch.** About a fifth of the 57 overlays change **no behavior at all** — they are
 faithful repairs of code the JPEXS decompiler mangled (illegal class names, lost imports, raw
 bytecode opcodes). The rest are real fork changes: signing in without Steam, offline AI, the mod
 bridge, gui compatibility, and a log that is safer to share. Each row below says which it is.
@@ -37,7 +37,7 @@ flow, and the routes it uses, are in [`wire-protocol.md`](./wire-protocol.md) �
 
 | File | What changed | Why |
 |---|---|---|
-| `src/GameMainAir.as` | The AIR entry point and top of the boot spine (see [`client-overview.md`](./client-overview.md)). | Overlaid so the boot path can wire the fork's additions. `[Inference]` — there is no in-file patch comment; its role is confirmed by its imports (`FmodSoundDriver`/`NullSoundDriver`, `SteamworksAne`, `GameWrapper`, `GameConfig`). |
+| `src/GameMainAir.as` | The AIR entry point and top of the boot spine (see [`client-overview.md`](./client-overview.md)). | Overlaid so the boot path can wire the fork's additions, `[Inference]` from its imports (`FmodSoundDriver`/`NullSoundDriver`, `SteamworksAne`, `GameWrapper`, `GameConfig`). Its one commented patch adds the privacy line last and places it when the window changes size (BSF-Custom-Server #377). |
 | `src/game/session/states/StartState.as` | When Steam will not start, swaps in the do-nothing Steam stand-in (`NullSteamworks`, the one `--steam false` uses) and carries on, instead of the stock "Steam Error" dialog that closed the game. Notes whether the game was started with `--steam false`, which looks the same once the stand-in is in. | A player without Steam can still reach the Discord sign-in, and `--steam false` can skip the question. |
 | `src/game/session/states/PreAuthState.as` | Goes straight to Discord when Discord is already this run's way in, with `--steam false` (unless `--steam_id` is also given), or when Discord is the saved choice. Otherwise Steam proof first, as stock. Where the stock game would show "Authenticating…" and wait forever — no Steam id, or no proof — and after a proof the server refused or could not check, it shows "Couldn't sign in with Steam" with the reason and [Sign in with Discord] [Quit]. When the server could not check Steam, the buttons are [Try Steam again] [Sign in with Discord] instead: trying again cancels the old Steam proof, asks Steam for a new one and sends it (#97). The log shows each Steam proof's number and length, not the proof itself (#97), and the proof is kept out of every other log line (#95). With no Steam id, the reason names both possible causes, Steam closed or a Steam account without Factions, since the game can't tell them apart (#97). Choosing Discord saves it, except when the server could not check Steam (a passing fault) or on the `--steam_id` test route, which never reads or writes the saved choice. Kiosk mode keeps its stock ending. The question is drawn 1.75 times the size of a stock dialog. | The stock game has no username/password screen, so that wait never ended. Asking first keeps a Steam owner whose Steam is closed out of a new, empty Discord account (BSF-Custom-Server #391). |
 | `src/game/session/states/AuthState.as` | A Steam sign-in the server refuses (`401` or `400`), or could not check (`409`), goes back to PreAuthState's question at once, instead of being swallowed and sent again later — or, for a `409` in a game started from the shortcut, instead of reaching the main menu signed out with no message. Only the first refusal in a run counts. Every `409` counts (#97). Kiosk mode keeps the stock handling of a `409`. A Discord sign-in is never sent twice: when its connection fails, or on a `404` or a `5xx`, it goes to "Login Failed". Its log line no longer prints the account name (#95). | Covers "Steam is running but its proof is refused" and "the server cannot reach Steam right now". |
@@ -141,6 +141,16 @@ All four are **no-behavior-change** repairs of decompiler damage.
 |---|---|---|
 | `src/engine/sound/NullSoundDriver.as` | File-internal-classes import repair of the no-op sound driver (`:165`). | **No behavior change.** How the game chooses between real audio and this silent stand-in — and why a second game view in the same window always gets the stand-in — is documented in [`build-workflow.md`](./build-workflow.md) → "Audio & the FMOD ANE". |
 
+## Privacy (2)
+
+The add-on licence asks for a published privacy policy, with its address shown inside the game
+(BSF-Custom-Server #377). `src/GameMainAir.as`, listed under *Sign-in & startup*, adds the line.
+
+| File | What changed | Why |
+|---|---|---|
+| `src/game/gui/PrivacyLine.as` | **New file.** "Privacy policy: <address>" at the bottom right, above every page. Where it sits depends on the page, because the "?" help button moves, and in a battle it goes above the turn order bar when the window is too narrow for both. Clicking the text opens the browser; the cross removes the line until the next launch. | Built in code, not a dialog: a Steam player sees no sign-in screen, and the game shows one dialog at a time. |
+| `src/game/cfg/GameConfig.as` | `startLoading` no longer asks `stoicstudio.com` for `news.json`; it sets an empty `NewsDef`, as the stock game did when the request failed. `showNews` does nothing when there is no news, so the empty news window no longer opens after sign-in or from the options panel. | The request showed the player's IP address and game version to a server that is not ours, on every launch. The empty window came back at each launch, because no date was saved for it (BSF-Custom-Server #28). |
+
 ## Saga (1)
 
 | File | What changed | Why |
@@ -158,11 +168,11 @@ All four are **no-behavior-change** repairs of decompiler damage.
 
 ## Count reconciliation
 
-55 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 6 (log privacy) + 14 (offline AI) + 7 (gui) + 2 (resource) +
+57 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 6 (log privacy) + 2 (privacy) + 14 (offline AI) + 7 (gui) + 2 (resource) +
 4 (board/landscape) + 4 (fonts) + 1 (audio) + 1 (saga) + 2 (view). Of these, **~11 are pure
 decompiler-artifact repairs** with no behavior change (`ResourceTree`, the four
 board/landscape repairs, the four font repairs, `NullSoundDriver`, and `TutorialTooltip`) — the honest "real
-fork behavior" surface is closer to **~44 files**.
+fork behavior" surface is closer to **~46 files**.
 
 `†` marks files that are also on the **12-stale-file list** (where the 2013 mirror is stale and the
 decompile is authoritative — see [`reference-codebases.md`](./reference-codebases.md)): `BattleBoard`,

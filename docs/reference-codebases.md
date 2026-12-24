@@ -122,7 +122,7 @@ If a newer SWF is ever adopted, bump the version here and re-run the pass-2 sign
 3. `engine/battle/fsm/BattleFsm.as` — the battle state machine ([`battle-engine.md`](./battle-engine.md)). (Its `*Config`/`*Init`/`*Deploy`/`*TurnOrder` siblings **are** on the 12-stale list — read `_decompiled/` for those.)
 4. `engine/battle/board/model/BattleBoard.as` † — entity-ID construction (`:456`) + per-battle RNG seed.
 5. `engine/battle/fsm/state/BattleStateNextTurn.as` — the per-turn DJB sync hash (`:130`).
-6. `game/cfg/GameConfig.as` † — hosts, options, config root (`setupHosts()` at `:1222`).
+6. `game/cfg/GameConfig.as` † — hosts, options, config root (`setupHosts()` at `:1203`).
 7. `engine/entity/def/EntityDef.as` † — per-unit definitions (the `Def` pattern; planned `data-model.md`).
 8. `engine/resource/ResourceManager.as` — the asset loader (planned `asset-loading.md`).
 9. `engine/gui/core/GuiApplication.as` — the app + render-loop host in the boot spine.

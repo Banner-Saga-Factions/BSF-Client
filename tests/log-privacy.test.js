@@ -248,11 +248,13 @@ test('the logger the game writes its log through is the cleaning one', () => {
 
 test('no patched file makes a plain logger', () => {
   // MockGuiContext is test code that nothing in the game uses.
+  // The stock GameConfig gives a missing text table a logger that writes nowhere; only that one is let through.
+  const silent = 'new Locale(new Logger("/dev/null"))';
   const makers = fs
     .readdirSync(path.join(ROOT, 'src'), { recursive: true })
     .map(file => String(file).split(path.sep).join('/'))
     .filter(file => file.endsWith('.as') && file !== 'game/gui/mock/MockGuiContext.as')
-    .filter(file => /new Logger\(|Log\.getLogger/.test(code(file)));
+    .filter(file => /new Logger\(|Log\.getLogger/.test(code(file).replace(silent, '')));
   assert.deepStrictEqual(makers, []);
 });
 

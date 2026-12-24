@@ -36,8 +36,9 @@
 # then closed the popup AND opened the hall, one click each. Waiting does not
 # help — a lone click after fifteen seconds still did nothing.
 #
-# WHY is not settled, and the likeliest answer has already been ruled out: giving
-# that press to the title bar instead does NOT help (measured, same day), so it is
+# On 2026-12-23 the red SERVER bar was what took it: see docs/driving-the-client.md,
+# "What ate it". The likeliest other answer had already been ruled out: giving
+# that press to the title bar instead does NOT help (measured 2026-08-30), so it is
 # not simply Windows swallowing the press that raises a background window. The
 # press has to land on the game itself to be spent. What happens next is visible
 # in the client: SceneViewController acts on a release only if it saw the matching

@@ -154,13 +154,13 @@ Sound is the one subsystem that routinely runs in a **degraded** (reduced-capabi
 | `FmodSoundDriver` | `air/fmod/ane/FmodSoundDriver.as:20` | The real thing. It reaches the native FMOD audio engine through an **ANE** (AIR Native Extension — a bundle of native OS code an AIR app can call into), opening the extension by id (`CONTEXT_ID = "air.fmod.ane.FmodContext"`, `:23`) via `ExtensionContext.createExtensionContext` (`:284`). |
 | `NullSoundDriver` | `engine/sound/NullSoundDriver.as:9` | A silent stand-in. Every method is a no-op — `init()` just returns `true` (`:74`) and events play nothing. The game runs normally, minus sound. |
 
-**Which driver you get is decided at startup, and it can downgrade silently.** `GameMainAir.as:163` hardcodes `FmodSoundDriver` as the intended driver (`new GameWrapper(0, appInfo, FmodSoundDriver, false)`); that class is threaded through `GameWrapper` (`:89`) into `GameConfig.soundDriverClazz` (`:287`) and handed to `FmodSoundSystem.init` (`engine/sound/config/FmodSoundSystem.as:74`). `init` **tries** to build the FMOD driver and, if anything goes wrong, quietly falls back — the `if (!driver)` branch (`:96–99`) constructs a `NullSoundDriver` instead and carries on. Three things trigger the fallback:
+**Which driver you get is decided at startup, and it can downgrade silently.** `GameMainAir.as:167` hardcodes `FmodSoundDriver` as the intended driver (`new GameWrapper(0, appInfo, FmodSoundDriver, false)`); that class is threaded through `GameWrapper` (`:89`) into `GameConfig.soundDriverClazz` (`:281`) and handed to `FmodSoundSystem.init` (`engine/sound/config/FmodSoundSystem.as:74`). `init` **tries** to build the FMOD driver and, if anything goes wrong, quietly falls back — the `if (!driver)` branch (`:96–99`) constructs a `NullSoundDriver` instead and carries on. Three things trigger the fallback:
 
 - **Sound is disabled** — `init` skips the FMOD attempt entirely.
 - **The ANE is absent or won't load** — constructing `FmodSoundDriver` throws, and the `catch` nulls the driver.
 - **`driver.init()` returns `false`** — the native side reported failure.
 
-The downgrade is invisible to the rest of the game because everything downstream only talks to the `ISoundDriver` interface. Startup even gates on the sound system being "ready" (`GameConfig.checkReady:724` waits for `fevPreloader.complete`), but `NullSoundDriver`'s preloader reports complete immediately (`NullFevPreloader.complete` is hardcoded `true`, `NullSoundDriver.as:188`), so a silent client still boots.
+The downgrade is invisible to the rest of the game because everything downstream only talks to the `ISoundDriver` interface. Startup even gates on the sound system being "ready" (`GameConfig.checkReady:705` waits for `fevPreloader.complete`), but `NullSoundDriver`'s preloader reports complete immediately (`NullFevPreloader.complete` is hardcoded `true`, `NullSoundDriver.as:188`), so a silent client still boots.
 
 Both ANEs are **declared** in the descriptor (`META-INF/AIR/application.xml:145–148` — `air.fmod.ane.FmodContext` and `air.steamworks.ane.SteamworksAneContext`), but the `.ane` binaries themselves are not committed to this patch repo. That is why the dev launcher strips them (see "The AIR SDK 33-vs-51 wall" below) and the client runs on `NullSoundDriver` day to day. The packaged bundle is the exception: `scripts/build-anes.ps1` rebuilds both add-ons from the Steam install, and the bundle plays sound (see "Windows self-contained bundle" below).
 
@@ -192,10 +192,10 @@ properly, which is why they are worked around from outside it. **Our rebuilt cli
 fault of its own, unrelated to these two** — [BSF-Client#51](https://github.com/Banner-Saga-Factions/BSF-Client/issues/51), and
 [`driving-the-client.md`](./driving-the-client.md) §1.
 
-*Technical.* View 0 is constructed with `FmodSoundDriver` (`GameMainAir.as:163`); ordinals 1 and up
-are constructed with `NullSoundDriver` in the `else` branch of `initWrapper` (`:246`). `--sound false`
-is applied per view in the startup loop (`:733`) and reaches the sound system as the `enabled` flag
-`GameConfig.soundSetup` sets (`game/cfg/GameConfig.as:626`), so `FmodSoundSystem.init` skips its
+*Technical.* View 0 is constructed with `FmodSoundDriver` (`GameMainAir.as:167`); ordinals 1 and up
+are constructed with `NullSoundDriver` in the `else` branch of `initWrapper` (`:256`). `--sound false`
+is applied per view in the startup loop (`:743`) and reaches the sound system as the `enabled` flag
+`GameConfig.soundSetup` sets (`game/cfg/GameConfig.as:607`), so `FmodSoundSystem.init` skips its
 `if(enabled)` block (`:77`) and takes the same `if (!driver)` branch (`:96–99`) as any other
 fallback. The scripts are `bsf-server/launch-game-2p.ps1` and `launch-game-2p-quickbattle.ps1`; both
 carry the same two workarounds.
@@ -269,6 +269,8 @@ $env:AIR_HOME = "C:\AirSDK\AIRSDK_51.3.2"
 .\scripts\build.ps1 -Target bundle
 ```
 
+Run it from PowerShell. Started from Git Bash it fails, because `build-anes.ps1` calls `tar.exe` and Git Bash finds its own `tar` first.
+
 That one command compiles the game, then runs `scripts/build-anes.ps1`, then packages. `build-anes.ps1` repacks the two add-ons from the Steam install into `_build\anes\`; the Steam folder is only read. The finished folder is `_build\bundle\win32\`. Pass `-GamePath` if the Steam install is somewhere else. Like every package, it is signed, and it uses the certificate under [Signing certificate](#signing-certificate). `-StorePass` skips the password prompt, but use it only with a throwaway certificate, since the command line is saved in your shell history.
 
 **What it needs around it.** The game finds its art and sound in `..\assets` and `..\gui`. A working copy therefore looks like this, with the two folders copied from a Steam install:
@@ -292,7 +294,7 @@ That one command compiles the game, then runs `scripts/build-anes.ps1`, then pac
 - Section 3.3(a)(iv) forbids distributing the build tools themselves, so never ship `adl.exe` or `adt`.
 - Section 4 says a free-tier app shows a HARMAN/Adobe splash screen at start-up.
 - Section 6.1 says "you shall not create or distribute any Developer Application that runs without installation". A zip that is unpacked and run may fall under that. The clause covers creating such a program as well as handing it out, and a breach ends all rights under the licence at once. So decide whether the folder needs an installer before building more on it, not only before publishing. **Decided 2026-10-16: it does.** Players get the folder through a setup file; see [Windows installer](#windows-installer-build-installerps1) below.
-- Section 6.4 ("Privacy") says you "will conspicuously post a privacy policy that tells users what personal data you are going to use and how you will use, display, share, or transfer that data", and must include the policy's web address in the program. This is why the community server has a public privacy page at `/privacy` (BSF-Custom-Server #377). The page goes live with the server release that carries it, so until then the game has no policy address to show; the in-game link is part of that work.
+- Section 6.4 ("Privacy") says you "will conspicuously post a privacy policy that tells users what personal data you are going to use and how you will use, display, share, or transfer that data", and must include the policy's web address in the program. This is why the community server has a public privacy page at `/privacy` (BSF-Custom-Server #377). The game shows its address at the bottom right (`src/game/gui/PrivacyLine.as`). The page goes live with the server release that carries it, so until then the address does not load.
 
 ### Windows installer (`build-installer.ps1`)
 
@@ -363,7 +365,7 @@ You don't need to rebuild anything. Pass `--server` as a launch argument to the 
 & "C:\Program Files (x86)\The Banner Saga Factions\TheBannerSagaFactions.exe" --server "http://localhost:8080/"
 ```
 
-This overrides `serverHostsLive` in `GameMainAir.as:381–385`. The rest of the build pipeline is only needed if you're actually patching `.as` code. See [`architecture.md`](./architecture.md) → "Configuration hierarchy" and [`wire-protocol.md`](./wire-protocol.md).
+This overrides `serverHostsLive` in `GameMainAir.as:391–395`. The rest of the build pipeline is only needed if you're actually patching `.as` code. See [`architecture.md`](./architecture.md) → "Configuration hierarchy" and [`wire-protocol.md`](./wire-protocol.md).
 
 ## Related reading
 

@@ -93,11 +93,11 @@ reports arriving anywhere, so anything waiting for a landing message waits forev
 - Several arguments set the **same single run-mode value**, so whichever comes last wins. `--factions`
   sets it to FACTIONS; `--versus_start` sets it to FACTIONS *and* asks for the match search, so that one
   argument was quietly doing two jobs; `--developer` sets it to something else.
-- The mode decides `startInFactions` (`GameMainAir.as:714`), and `ReadyState` only enters the state
+- The mode decides `startInFactions` (`GameMainAir.as:724`), and `ReadyState` only enters the state
   that leads to the town when that is true. Otherwise it stops at the main menu.
 - **The rule is not about `--developer` in particular.** `startInFactions` is true only for FACTIONS, so
   *anything* else stops at the main menu — including the default, which is BETA when no mode argument is
-  given at all (`GameMainAir.as:46`). Passing no mode argument fails exactly like passing the wrong one.
+  given at all (`GameMainAir.as:47`). Passing no mode argument fails exactly like passing the wrong one.
 
 So the camp landing passes `--factions` and leaves `--versus_start` out. That is the whole fix.
 
@@ -326,14 +326,20 @@ second press lands on a screen that is already changing and does nothing visible
 break is a checkbox, a tab, anything with two states, and none of those were on the path anyone had
 driven yet. **A fix that works is not evidence for the story you told about why it works.**
 
-**What does the eating is not settled, but two answers are ruled out** — worth writing down, because each
+**What ate it on 2026-12-23 was the red SERVER bar** (BSF-Custom-Server #377). The August runs were not re-checked. Every `--server` launch
+shows that bar, and a click on it removes it. When the window changes size, `GameMainAir.resizeHandler`
+stretches it over the whole window from x = 100 rightwards, so it takes the next click wherever that lands. The
+log shows it: a click near the bottom of the town wrote `Removing OVERRIDE BAR`. A click left of x = 100, or on the
+privacy line, which is above the bar, is not lost. The bar itself has not been fixed.
+
+Two other answers had been ruled out before that — worth keeping, because each
 cost a run. It is *not* the pointer failing to register as having entered the target: adding intermediate
 movement events before the press changed nothing. And it is *not* Windows swallowing the press that
 raises a background window: giving that press to the title bar instead, which is Windows' own furniture
 rather than the game's, does not help — so the press has to land on the game itself to be spent. The last
 step is visible from the client's side: `SceneViewController.mouseUpHandler` acts on a release only when
 it saw the matching press, and returns silently when it did not, so a press that goes missing takes the
-whole click with it and leaves no trace anywhere.
+whole click with it.
 
 **So spend the first press deliberately.** Click something harmless once at the start of a run, or let the
 driver do it — it presses twice on the first click of a run and once on every click after. Do not click
@@ -509,7 +515,8 @@ that the offline AI takes its turns — worth having, because [`offline-ai.md`](
 necessarily labels much of its behaviour `[Inference]` from reading the decompiled code.
 
 In 1,957 log lines the only errors were **three `#1508`** (the absent audio extension, expected) and
-**one `#2032`** — a news fetch reaching for `stoicstudio.com`, the original studio's long-dead server.
+**one `#2032`** — a news fetch reaching for `stoicstudio.com`, the original studio's website.
+Our build no longer makes that request (BSF-Custom-Server #377), so a new run should not show it.
 
 **No `#1009` and no `#1069`.** The known crash in the damage-preview overlay
 (`DamageFlagOverlay.onRender:74`, see `misc/Plan-Issue-12-Player-vs-AI-Public-Release.md` §3.1) did not

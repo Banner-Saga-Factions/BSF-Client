@@ -326,7 +326,7 @@ second press lands on a screen that is already changing and does nothing visible
 break is a checkbox, a tab, anything with two states, and none of those were on the path anyone had
 driven yet. **A fix that works is not evidence for the story you told about why it works.**
 
-**What eats it is the red SERVER bar** (found 2026-12-23, BSF-Custom-Server #377). Every `--server` launch
+**What ate it on 2026-12-23 was the red SERVER bar** (BSF-Custom-Server #377). The August runs were not re-checked. Every `--server` launch
 shows that bar, and a click on it removes it. When the window changes size, `GameMainAir.resizeHandler`
 stretches it over the whole window from x = 100 rightwards, so it takes the next click wherever that lands. The
 log shows it: a click near the bottom of the town wrote `Removing OVERRIDE BAR`. A click left of x = 100, or on the
@@ -339,7 +339,7 @@ raises a background window: giving that press to the title bar instead, which is
 rather than the game's, does not help — so the press has to land on the game itself to be spent. The last
 step is visible from the client's side: `SceneViewController.mouseUpHandler` acts on a release only when
 it saw the matching press, and returns silently when it did not, so a press that goes missing takes the
-whole click with it and leaves no trace anywhere.
+whole click with it.
 
 **So spend the first press deliberately.** Click something harmless once at the start of a run, or let the
 driver do it — it presses twice on the first click of a run and once on every click after. Do not click
@@ -515,7 +515,7 @@ that the offline AI takes its turns — worth having, because [`offline-ai.md`](
 necessarily labels much of its behaviour `[Inference]` from reading the decompiled code.
 
 In 1,957 log lines the only errors were **three `#1508`** (the absent audio extension, expected) and
-**one `#2032`** — a news fetch reaching for `stoicstudio.com`, the original studio's long-dead server.
+**one `#2032`** — a news fetch reaching for `stoicstudio.com`, the original studio's website.
 Our build no longer makes that request (BSF-Custom-Server #377), so a new run should not show it.
 
 **No `#1009` and no `#1069`.** The known crash in the damage-preview overlay

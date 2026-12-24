@@ -10,6 +10,7 @@ package game.gui
    import flash.text.TextFormat;
    import game.cfg.GameConfig;
    import game.session.states.SceneState;
+   import game.session.states.TownState;
 
    /**
     * New (BSF-Custom-Server #377): "Privacy policy: <address>" at the bottom right, on every
@@ -28,12 +29,19 @@ package game.gui
 
       // No one place is free on every screen, because of two "?" help buttons at the bottom right. In the
       // town and in battles (ScenePage) it is in the corner, at one size whatever the window's. The line
-      // goes just left of it, which also clears the turn order bar of a full battle.
+      // goes just left of it.
       private static const CORNER_HELP_WIDTH:int = 84;
 
       // On the other pages (the proving grounds) it is further in, and grows with the window's height:
       // measured in the game, its left edge is 0.57 of the height right of the middle.
       private static const PAGE_HELP_SHARE:Number = 0.55;
+
+      // A battle's turn order bar runs along the bottom from the left, at one size whatever the window's.
+      // These are its size with twelve units, measured in the game. Where the line would reach it, the line
+      // goes above it, so it never covers a portrait.
+      private static const TURN_BAR_WIDTH:int = 1036;
+
+      private static const TURN_BAR_HEIGHT:int = 104;
 
       private static const PADDING:int = 4;
 
@@ -62,6 +70,8 @@ package game.gui
       private var windowHeight:Number = 0;
 
       private var onScene:Boolean = false;
+
+      private var inBattle:Boolean = false;
 
       public function PrivacyLine(config:GameConfig)
       {
@@ -115,16 +125,23 @@ package game.gui
          }
          x = rightEdge - lineWidth;
          y = windowHeight - lineHeight - BOTTOM_MARGIN;
+         if(inBattle && x < TURN_BAR_WIDTH)
+         {
+            y -= TURN_BAR_HEIGHT;
+         }
       }
 
       // Asks every frame, because the state machine that could announce a new screen does not exist yet
-      // when this line is made. It moves only when the answer changes. TownState is a SceneState too.
+      // when this line is made. It moves only when the answer changes. TownState is a SceneState too,
+      // without a turn order bar.
       private function enterFrameHandler(event:Event) : void
       {
          var nowOnScene:Boolean = config.fsm && config.fsm.current is SceneState;
-         if(nowOnScene != onScene)
+         var nowInBattle:Boolean = nowOnScene && !(config.fsm.current is TownState);
+         if(nowOnScene != onScene || nowInBattle != inBattle)
          {
             onScene = nowOnScene;
+            inBattle = nowInBattle;
             layOut();
          }
       }

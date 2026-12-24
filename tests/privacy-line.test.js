@@ -32,6 +32,13 @@ test('every launch gets the line, after everything else is added', () => {
   assert.match(setup, /\n {9}addChild\(privacyLine\);\s*\}\s*$/, 'must be the last step of doSetup, inside no condition');
 });
 
+test('a window that changes size places the line, and never stretches it', () => {
+  const text = code('GameMainAir.as');
+  const resize = text.slice(text.indexOf('function resizeHandler()'), text.indexOf('function addedToStageHandler('));
+  assert.match(resize, /else if\(_loc1_ != privacyLine\)\s*\{\s*_loc1_\.width = width;/);
+  assert.match(resize, /privacyLine\.place\(width,height\);/);
+});
+
 test('the game asks no address for news at launch', () => {
   const text = code('game/cfg/GameConfig.as');
   assert.doesNotMatch(text, /URLLoader|URLRequest|news\.json/);

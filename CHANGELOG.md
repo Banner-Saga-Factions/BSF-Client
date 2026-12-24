@@ -14,7 +14,7 @@ been removed. The current download is on the
 ### The game shows where to read the privacy policy, and stops calling the old studio
 
 A line at the bottom right now reads "Privacy policy: https://bsf-server.duckdns.org/privacy".
-Clicking it opens the page in your browser; if the game is full screen, the browser may open behind it.
+Clicking it opens the page in your browser.
 The small cross closes the line until the next launch.
 
 The original game also asked the old studio's website for a news file on every launch, which showed that

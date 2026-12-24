@@ -53,7 +53,7 @@ the naming pattern with its own fields.
 
 Most game data loads **once, in a single batch at boot.** `GameConfig` builds a `DefWranglerWrangler`
 and queues the whole common data set onto it (`GameConfig.as:573-591`): character classes
-(`common/character/character_classes.json.z`, `:595`), prop/scenery classes, per-class stat costs, the
+(`common/character/character_classes.json.z`, `:576`), prop/scenery classes, per-class stat costs, the
 starting roster, the battle scene list, sound, achievements, and battle triggers. One `wranglers.load()`
 kicks them all off; a single `complete` event says the game data is ready.
 

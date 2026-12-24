@@ -791,7 +791,7 @@ package
             });
          }
          // PATCH (#377): added last, so it is above the pages and the SERVER bar. Every launch shows it.
-         privacyLine = new PrivacyLine(wrappers[0].logger);
+         privacyLine = new PrivacyLine(wrappers[0].config);
          privacyLine.place(this.width,this.height);
          addChild(privacyLine);
       }

@@ -2,14 +2,17 @@ package game.gui
 {
    import engine.core.logging.ILogger;
    import flash.display.Sprite;
+   import flash.events.Event;
    import flash.events.MouseEvent;
    import flash.net.URLRequest;
    import flash.net.navigateToURL;
    import flash.text.TextField;
    import flash.text.TextFormat;
+   import game.cfg.GameConfig;
+   import game.session.states.SceneState;
 
    /**
-    * New (BSF-Custom-Server #377): "Privacy policy: <address>" in the bottom-right corner, on every
+    * New (BSF-Custom-Server #377): "Privacy policy: <address>" at the bottom right, on every
     * launch until the player closes it. The add-on licence asks for the address to be shown inside
     * the game.
     *
@@ -21,7 +24,16 @@ package game.gui
       // Fixed here because a Steam player gets nothing from the server before signing in.
       public static const ADDRESS:String = "https://bsf-server.duckdns.org/privacy";
 
-      private static const MARGIN:int = 4;
+      private static const BOTTOM_MARGIN:int = 4;
+
+      // No one place is free on every screen, because of two "?" help buttons at the bottom right. In the
+      // town and in battles (ScenePage) it is in the corner, at one size whatever the window's. The line
+      // goes just left of it, which also clears the turn order bar of a full battle.
+      private static const CORNER_HELP_WIDTH:int = 84;
+
+      // On the other pages (the proving grounds) it is further in, and grows with the window's height:
+      // measured in the game, its left edge is 0.57 of the height right of the middle.
+      private static const PAGE_HELP_SHARE:Number = 0.55;
 
       private static const PADDING:int = 4;
 
@@ -30,6 +42,8 @@ package game.gui
       private static const TEXT_COLOR:uint = 0xFFFFFF;
 
       private static const HOVER_COLOR:uint = 0xFFDD00;
+
+      private var config:GameConfig;
 
       private var logger:ILogger;
 
@@ -43,10 +57,17 @@ package game.gui
 
       private var lineHeight:Number = 0;
 
-      public function PrivacyLine(logger:ILogger)
+      private var windowWidth:Number = 0;
+
+      private var windowHeight:Number = 0;
+
+      private var onScene:Boolean = false;
+
+      public function PrivacyLine(config:GameConfig)
       {
          super();
-         this.logger = logger;
+         this.config = config;
+         this.logger = config.logger;
          name = "privacy_line";
          // The game's own fonts are embedded in a form TextField can't use, so naming one gives a
          // substitute. "_sans" is the computer's own plain font, and a web address must be easy to read.
@@ -74,13 +95,38 @@ package game.gui
          closeMark.addEventListener(MouseEvent.CLICK,closeClickHandler);
          closeMark.addEventListener(MouseEvent.ROLL_OVER,closeOverHandler);
          closeMark.addEventListener(MouseEvent.ROLL_OUT,closeOutHandler);
+         addEventListener(Event.ENTER_FRAME,enterFrameHandler);
       }
 
-      /** Bottom-right corner. In a window too narrow for the line, the close mark stays in view. */
+      /** Called when the window changes size. In a narrow window the close mark stays in view. */
       public function place(windowWidth:Number, windowHeight:Number) : void
       {
-         x = windowWidth - lineWidth - MARGIN;
-         y = windowHeight - lineHeight - MARGIN;
+         this.windowWidth = windowWidth;
+         this.windowHeight = windowHeight;
+         layOut();
+      }
+
+      private function layOut() : void
+      {
+         var rightEdge:Number = windowWidth - CORNER_HELP_WIDTH;
+         if(!onScene)
+         {
+            rightEdge = Math.min(rightEdge,windowWidth / 2 + windowHeight * PAGE_HELP_SHARE);
+         }
+         x = rightEdge - lineWidth;
+         y = windowHeight - lineHeight - BOTTOM_MARGIN;
+      }
+
+      // Asks every frame, because the state machine that could announce a new screen does not exist yet
+      // when this line is made. It moves only when the answer changes. TownState is a SceneState too.
+      private function enterFrameHandler(event:Event) : void
+      {
+         var nowOnScene:Boolean = config.fsm && config.fsm.current is SceneState;
+         if(nowOnScene != onScene)
+         {
+            onScene = nowOnScene;
+            layOut();
+         }
       }
 
       private function drawBackground(target:Sprite, boxWidth:Number) : void
@@ -119,6 +165,7 @@ package game.gui
       private function closeClickHandler(event:MouseEvent) : void
       {
          logger.info("PrivacyLine closed for this launch");
+         removeEventListener(Event.ENTER_FRAME,enterFrameHandler);
          if(parent)
          {
             parent.removeChild(this);

@@ -148,7 +148,7 @@ The add-on licence asks for a published privacy policy, with its address shown i
 
 | File | What changed | Why |
 |---|---|---|
-| `src/game/gui/PrivacyLine.as` | **New file.** "Privacy policy: <address>" in the bottom-right corner, above every page. Clicking the text opens the browser; the cross removes the line until the next launch. | Built in code, not a dialog: a Steam player sees no sign-in screen, and the game shows one dialog at a time. |
+| `src/game/gui/PrivacyLine.as` | **New file.** "Privacy policy: <address>" at the bottom right, above every page. It has two places, one for the town and battles and one for every other page, because the "?" help button sits differently on each. Clicking the text opens the browser; the cross removes the line until the next launch. | Built in code, not a dialog: a Steam player sees no sign-in screen, and the game shows one dialog at a time. |
 | `src/game/cfg/GameConfig.as` | `startLoading` no longer asks `stoicstudio.com` for `news.json`; it sets an empty `NewsDef`, as the stock game did when the request failed. `showNews` does nothing when there is no news, so the empty news window no longer opens after sign-in or from the options panel. | The request showed the player's IP address and game version to a server that is not ours, on every launch. The empty window came back at each launch, because no date was saved for it (BSF-Custom-Server #28). |
 
 ## Saga (1)

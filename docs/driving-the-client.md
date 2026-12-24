@@ -326,7 +326,13 @@ second press lands on a screen that is already changing and does nothing visible
 break is a checkbox, a tab, anything with two states, and none of those were on the path anyone had
 driven yet. **A fix that works is not evidence for the story you told about why it works.**
 
-**What does the eating is not settled, but two answers are ruled out** — worth writing down, because each
+**What eats it is the red SERVER bar** (found 2026-12-23, BSF-Custom-Server #377). Every `--server` launch
+shows that bar, and a click on it removes it. When the window changes size, `GameMainAir.resizeHandler`
+stretches it over the whole window from x = 100 rightwards, so it takes the next click wherever that lands. The
+log shows it: a click near the bottom of the town wrote `Removing OVERRIDE BAR`. A click left of x = 100, or on the
+privacy line, which is above the bar, is not lost. The bar itself has not been fixed.
+
+Two other answers had been ruled out before that — worth keeping, because each
 cost a run. It is *not* the pointer failing to register as having entered the target: adding intermediate
 movement events before the press changed nothing. And it is *not* Windows swallowing the press that
 raises a background window: giving that press to the title bar instead, which is Windows' own furniture

@@ -79,6 +79,7 @@ test('a name cannot change how a dialog is drawn', () => {
   for (const line of panel.split('\n').filter(l => /\b(tell|ask)\("/.test(l))) {
     assert.doesNotMatch(line.replaceAll('escapeHtml(saved.name)', ''), /saved\.name|partyName/, `a dialog shows a raw name: ${line.trim()}`);
   }
+  assert.ok(panel.includes('var shownName:String = SavedParties.escapeHtml(saved.name);'), 'the name Load shows is not made safe');
 });
 
 test('the three requests use the server’s addresses and fields and are never re-sent', () => {

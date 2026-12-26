@@ -49,24 +49,24 @@ The AIR descriptor `META-INF/AIR/application.xml` declares the runtime version (
 
 ## Memory: loaded art is never freed
 
-**The game keeps every picture and animation it has loaded until it closes.** Each battle map and each new unit adds to the total, so a long session uses more and more memory. Playing a map a second time adds nothing, because its art is already there.
+**The game keeps every picture and animation it has loaded until it closes.** Each new battle map and each new kind of unit adds to the total. Playing a map a second time added nothing lasting in our runs.
 
 **What that does depends on how much memory the program may use.** Windows limits a 32-bit program to 2 GB unless a setting in its `.exe` allows 4 GB. The original 2013 `.exe` has that setting off. The bundle we build with AIR SDK 51.3.2 has it on, with nothing for us to do.
 
-Measured 2026-12-26 with our bundle (BSF-Client #87). Each run played offline battles, computer against computer, without going back to town. Runs at 2 GB used the same bundle with the setting switched off in a copy.
+Measured 2026-12-26 with our bundle built from `e5183d0` (BSF-Client #87). Each run played offline battles, computer against computer, without stopping in town. **No battle was played to its end**: each was left after 30 seconds at four times normal speed. Runs at 2 GB used the same bundle with the setting switched off in a copy.
 
 | Limit | Option | Runs | Result | Highest memory addressed |
 | --- | --- | --- | --- | --- |
-| 2 GB | none | 3 | **All three crashed while loading a map**: two on the fifth battle, one on the third with the maps in another order | 1,655 to 1,854 MB, at the last reading before the crash |
-| 4 GB | none | 2 | Both finished six battles on five maps | 2,033 and 2,039 MB |
-| 4 GB | `--spritesheet false` | 1 | Finished the same six battles | 1,250 MB |
+| 2 GB | none | 3 | **All three crashed while loading a map**: two on the fifth battle, one on the third with the maps in another order | 1,655 to 1,854 MB |
+| 4 GB | none | 2 | Both got through six battles on five maps | 2,033 and 2,039 MB |
+| 4 GB | `--spritesheet false` | 1 | Got through the same six | 1,250 MB |
 
-- **The game does not have to reach 2,048 MB to crash.** `[Inference]` It needs large unbroken blocks for map pictures, and those run out first.
-- **Nothing in the game's log says so.** The log just stops while the map is loading. Windows records a crash in `fmodex.dll`, the sound engine, but the same record also appears after a normal close, so it does not point to the cause.
-- **`--spritesheet false`** stops the game keeping a ready-drawn picture of every animation frame. It saved about 790 MB here and used somewhat more processor time. Nobody has yet judged how it looks or feels in play.
-- **Not measured:** the original game itself, visits to town between battles, and many different kinds of unit. Both sides used the same six units here, so a long real session will use more than these figures.
+- **The game does not have to reach 2,048 MB to crash.**
+- **In these runs nothing in the game's log said why.** The log just stops while the map is loading. Windows records a crash in `fmodex.dll`, the sound engine, but the same record also appeared when a finished run was closed, so it does not point to the cause.
+- **`--spritesheet false`** stops the game keeping ready-drawn pictures of most animation frames. In one run it lowered the highest memory addressed by about 790 MB, and used about a fifth more processor time while battles played. Nobody has yet judged how it looks or feels in play.
+- **Not measured:** the original game itself, time spent in town, battles played to their end, and many different kinds of unit. Both sides used the same six units here, so a long real session will use more than these figures.
 
-*Technical:* `ResourceManager.resourceUnloadHandler` looks up the resource that reached zero users, then returns; `m_resources` is never pruned. Scenes do release their art (`LandscapeView.cleanup` calls `resourceGroup.release()`), so only that last step is missing. Before switching it on: `BitmapResource.unload` disposes its image only when it came from a SWF, `AnimClipResource.unload` leaves the frames cached in `AnimClipDef`, and an unloaded resource would stay in `m_resources` and be handed out again. `ResourceManager` is also an add-on class (see [the add-ons section](#the-add-ons-replace-same-named-classes-too)), so a repair needs a class with a new name. The 4 GB setting is `IMAGE_FILE_LARGE_ADDRESS_AWARE` (`0x20`); the figures are `VirtualMemorySize64`, read once a second.
+*Technical:* `ResourceManager.resourceUnloadHandler` looks up the resource that reached zero users, then returns; `m_resources` is never pruned. Map art is let go when a scene ends (`LandscapeView.cleanup` calls `resourceGroup.release()`). Adding the unload step alone would not be enough: `BattleBoardView.cleanup` never cleans up the unit views, `BitmapResource.unload` disposes its image only when it came from a SWF, `AnimClipResource.unload` leaves the frames cached in `AnimClipDef`, and an unloaded resource would stay in `m_resources` and be handed out again. `ResourceManager` is also an add-on class (see [the add-ons section](#the-add-ons-replace-same-named-classes-too)), so `[Inference]` a repair needs a class with a new name. The 4 GB setting is `IMAGE_FILE_LARGE_ADDRESS_AWARE` (`0x20`); the figures are `VirtualMemorySize64`, read about once a second (less often while a map loads).
 
 ## Resource SWFs and runtime class resolution
 

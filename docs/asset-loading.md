@@ -5,7 +5,7 @@
 Every screen clip, unit animation, portrait, and sound bank is an **asset** streamed in from disk at runtime,
 not baked into the app. [`ui-system.md`](./ui-system.md) shows the UI *asking* for its art
 (`loadFullPageMovieClip`); this doc is the pipeline **underneath** that request — the machinery that fetches a
-URL, turns the bytes into a usable object, tracks when a batch is ready, and throws it away when a scene ends.
+URL, turns the bytes into a usable object, tracks when a batch is ready, and lets go of it when a scene ends (which [frees nothing today](./architecture.md#memory-loaded-art-is-never-freed)).
 It is consumed by far more than the UI: the battle board, animations, and sound all pull through the same path.
 
 > **Depth note.** Architecture narrative, not a per-class reference. Paths are under `_decompiled/scripts/`
@@ -57,8 +57,8 @@ every asset type extends. Its lifecycle is small:
   resource is already loaded, so there's no race between "ask" and "subscribe."
 
 **Reference counting.** Each `Resource` owns a `Refcount` (`engine/core/util/Refcount.as`). `addReference()`
-bumps it; `releaseReference()` (`:24`) drops it and, when it hits zero, fires an `"unload"` event so the manager
-can free the asset. This is why the same clip shared by three screens survives until the *last* one lets go.
+bumps it; `releaseReference()` (`:24`) drops it and, when it hits zero, fires an `"unload"` event to the manager,
+which [does not free the asset](./architecture.md#memory-loaded-art-is-never-freed).
 
 ## Grouping: tree vs group vs monitor
 
@@ -67,7 +67,7 @@ Three small classes coordinate *sets* of resources — they look similar but do 
 | Class | Question it answers | Key method |
 |---|---|---|
 | **`ResourceTree`** | "This asset **depends on** others — don't call it ready until its children are too." | `checkChildren()` (`ResourceTree.as:44`) marks the root loaded only once every child has loaded. |
-| **`ResourceGroup`** | "Load this **ad-hoc set** together and tell me when the whole batch is in." | `addResource()` (`ResourceGroup.as:32`) enrolls; `release()` (`:43`) drops the group's references — the **per-scene unload-everything** call. |
+| **`ResourceGroup`** | "Load this **ad-hoc set** together and tell me when the whole batch is in." | `addResource()` (`ResourceGroup.as:32`) enrolls; `release()` (`:43`) drops the group's references — the **per-scene let-go** call. |
 | **`ResourceMonitor`** | "How far along is this batch?" — the loading bar. | Tracks remaining/total and exposes `percent`; a page or scene watches one to drive its progress display. |
 
 A `ResourceTree` is a **dependency fan-out**: the root resource loads, then its declared children load, and the
@@ -161,7 +161,7 @@ The same machinery serves three shapes of request. Following each once shows how
 - **(C) A whole scene, loaded together.** A scene enrolls its assets in a `ResourceGroup` and watches a
   `ResourceMonitor` for progress; the scene-load state (`SceneLoader` / `SceneLoadState`, the load-then-run pair
   from [`game-flow.md`](./game-flow.md)) waits for the group, then hands control to the running scene. When the
-  scene ends, `ResourceGroup.release()` drops every reference at once and the assets unload.
+  scene ends, `ResourceGroup.release()` drops the group's references at once. The assets [stay loaded](./architecture.md#memory-loaded-art-is-never-freed).
 
 ## Where our fork touches this
 

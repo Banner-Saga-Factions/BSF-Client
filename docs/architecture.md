@@ -47,6 +47,27 @@ The client is an Adobe AIR application — Flash Player runtime packaged with a 
 
 The AIR descriptor `META-INF/AIR/application.xml` declares the runtime version (AIR 3.7), app ID, the supported profiles (`extendedDesktop` plus the two mobile profiles), and both platform ANEs (FMOD + Steamworks). The mobile Steamworks-ANE removal is **planned — not yet in the committed descriptor**. The Discord sign-in needs no `bsf://` URL scheme: the game opens the browser and then asks the server until the player has finished.
 
+## Memory: loaded art is never freed
+
+**The game keeps every picture and animation it has loaded until it closes.** Each new battle map and each new kind of unit adds to the total. Playing a map a second time added nothing lasting in our runs.
+
+**What that does depends on how much memory the program may use.** Windows limits a 32-bit program to 2 GB unless a setting in its `.exe` allows 4 GB. The original 2013 `.exe` has that setting off. The bundle we build with AIR SDK 51.3.2 has it on, with nothing for us to do.
+
+Measured 2026-12-26 with our bundle built from `e5183d0` (BSF-Client #87). Each run played offline battles, computer against computer, without stopping in town. **No battle was played to its end**: each was left after 30 seconds at four times normal speed. Runs at 2 GB used the same bundle with the setting switched off in a copy.
+
+| Limit | Option | Runs | Result | Highest memory addressed |
+| --- | --- | --- | --- | --- |
+| 2 GB | none | 3 | **All three crashed while loading a map**: two on the fifth battle, one on the third with the maps in another order | 1,655 to 1,854 MB |
+| 4 GB | none | 2 | Both got through six battles on five maps | 2,033 and 2,039 MB |
+| 4 GB | `--spritesheet false` | 1 | Got through the same six | 1,250 MB |
+
+- **The game does not have to reach 2,048 MB to crash.**
+- **In these runs nothing in the game's log said why.** The log just stops while the map is loading. Windows records a crash in `fmodex.dll`, the sound engine, but the same record also appeared when a finished run was closed, so it does not point to the cause.
+- **`--spritesheet false`** stops the game keeping ready-drawn pictures of most animation frames. In one run it lowered the highest memory addressed by about 790 MB, and used about a fifth more processor time while battles played. Nobody has yet judged how it looks or feels in play.
+- **Not measured:** the original game itself, time spent in town, battles played to their end, and many different kinds of unit. Both sides used the same six units here, so a long real session will use more than these figures.
+
+*Technical:* `ResourceManager.resourceUnloadHandler` looks up the resource that reached zero users, then returns; `m_resources` is never pruned. Map art is let go when a scene ends (`LandscapeView.cleanup` calls `resourceGroup.release()`). Adding the unload step alone would not be enough: `BattleBoardView.cleanup` never cleans up the unit views, `BitmapResource.unload` disposes its image only when it came from a SWF, `AnimClipResource.unload` leaves the frames cached in `AnimClipDef`, and an unloaded resource would stay in `m_resources` and be handed out again. `ResourceManager` is also an add-on class (see [the add-ons section](#the-add-ons-replace-same-named-classes-too)), so `[Inference]` a repair needs a class with a new name. The 4 GB setting is `IMAGE_FILE_LARGE_ADDRESS_AWARE` (`0x20`); the figures are `VirtualMemorySize64`, read about once a second (less often while a map loads).
+
 ## Resource SWFs and runtime class resolution
 
 The shipped client is **not one SWF.** It is a main application SWF (`app.game.air.swf`, ~1,272 classes — engine, battle FSM, AI, game logic) **plus a set of "resource" gui SWFs loaded on demand at runtime** (`battle_initiative.swf`, `great_hall.swf`, `mead_house.swf`, `battle.swf`, …). The resource SWFs carry **art _and_ some compiled UI code** — the "gui symbol classes" like `GuiInitiative`, `GuiGreatHall`, `GuiMeadHouse`, loaded by `engine/resource/loader/DisplayResourceLoader.as`.

@@ -11,6 +11,16 @@ been removed. The current download is on the
 
 ## [Unreleased]
 
+### Notes on why the game can crash after a few battles
+
+The game keeps the art of every battle until it closes. In our tests our rebuilt game, limited to
+2 GB of memory like the original, crashed while loading its third or fifth battle. With its normal
+4 GB it got through six, each left after 30 seconds. Nothing in the game changed here: the
+measurements are written down in the architecture guide.
+
+*Technical:* `docs/architecture.md` → "Memory: loaded art is never freed" (#87).
+[#123](https://github.com/Banner-Saga-Factions/BSF-Client/pull/123).
+
 ### Save, load and delete parties on the Proving Grounds screen
 
 The Proving Grounds now has five places to keep a party, left of your roster. Save puts your current party in

@@ -184,7 +184,7 @@ ships *inside* that SWF. Registrations are all in `GamePageManagerAdapter.as:90â
 | Hall of Valor | `HallOfValorState` | `HallOfValorPage` | `hall_of_valor.swf/assets.hall_of_valor` (`HallOfValorPage.as:44`) |
 | Versus | `VersusFindMatchState` / `VersusMatchedState` | `VersusPage` | `vs_match.swf/vs_match_page` (`VersusPage.as:96`) |
 | Skirmish | `SkirmishState` | `SkirmishPage` | *(own loader)* |
-| Proving Grounds | `ProvingGroundsState` | `ProvingGroundsPage` | `pages.swf/assets.proving_grounds` (`ProvingGroundsPage.as:44`) |
+| Proving Grounds | `ProvingGroundsState` | `ProvingGroundsPage` | `pages.swf/assets.proving_grounds` (`ProvingGroundsPage.as:50`). Our patched page adds the saved-parties panel left of the roster (see [`patch-inventory.md`](./patch-inventory.md)). |
 | Assemble Heroes | `AssembleHeroesState` | `AssembleHeroesPage` | `pages.swf/assets.proving_grounds` (`AssembleHeroesPage.as:32`) |
 | Login queue | `LoginQueueState` | `LoginQueuePage` | `login_queue.swf/loginQueue` (`LoginQueuePage.as:32`) |
 | Friend lobby | `FriendLobbyState` | `FriendLobbyPage` | `friend_lobby.swf/assets.friend_lobby` (`FriendLobbyPage.as:66`) |

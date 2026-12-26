@@ -316,9 +316,16 @@ Measured on this machine, on 2026-08-29, unless said otherwise.
 
 - **Click positions are pixels on the picture, title bar included.** The capture and
   the click use the same coordinate space, so a position read straight off a `shot`
-  is the position to pass. When a control is small, `zoom` that region first and
+  is the position to pass, unless the picture has black bands (next). When a control is small, `zoom` that region first and
   divide back down — reading a button's centre off a full 1938x1038 picture is a
   guess, and a guess is how you click the wrong thing.
+
+- **Black bands on the right and at the bottom of a `shot`: multiply before you click.** Seen
+  on a 125% display, where multiplying both numbers by 1.25 worked (2026-12-23, #91).
+
+- **To check typing, send real keys.** `System.Windows.Forms.SendKeys`, after checking that
+  `adl` owns the front window. Real keys showed Tab moving the keyboard out of a text box
+  (#91), which a key event made in code does not test.
 
 - **An account that has not finished the tutorial cannot land at camp.** It is sent
   to the tutorial instead, which reads as the wrong screen rather than a refusal

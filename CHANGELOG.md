@@ -20,6 +20,23 @@ measurements are written down in the architecture guide.
 
 *Technical:* `docs/architecture.md` → "Memory: loaded art is never freed" (#87).
 
+### Save, load and delete parties on the Proving Grounds screen
+
+The Proving Grounds now has five places to keep a party, left of your roster. Save puts your current party in
+one under a name you choose. Load brings it back in one click. Delete empties the place. The game asks before
+it replaces or deletes a saved party.
+
+If you no longer have one of the units, Load brings back the others and tells you. It does not load a party
+that breaks the limit on units of one kind. In a window that is close to square, press the "Saved parties"
+button under "Limits" to open the list.
+
+Your parties are kept on the server, so they are there on any computer you sign in from. The server you play on
+must be new enough to keep them; on an older one the list says it could not be fetched.
+
+*Technical:* new `SavedPartiesPanel.as`, `SavedPartyNameBox.as`, `SavedParties.as` and three requests; new
+overlay `ProvingGroundsPage.as`. Load goes through the game's own party change, so the usual
+`party/arrange` request stores it. New test: `tests/saved-parties.test.js`. #91.
+
 ### The game shows where to read the privacy policy, and stops calling the old studio
 
 A line at the bottom right now reads "Privacy policy: https://bsf-server.duckdns.org/privacy".

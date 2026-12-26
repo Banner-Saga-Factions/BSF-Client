@@ -350,7 +350,8 @@ opened.
 as 1536×864 while Windows reports 1920×1080. Capture and clicking must both use the **Windows** numbers,
 and the capturing process must declare itself scaling-aware or the image comes back at the smaller size
 and every click lands about a quarter short. Verify a capture really is full-size before trusting any
-coordinate derived from it.
+coordinate derived from it. A full-size picture can still be off: when it has black bands on the right and
+at the bottom, the game was drawn at the smaller size inside it, so multiply its positions by the scaling.
 
 **Resizing the window between the picture and the click breaks them just as quietly**, and one Windows
 call does it by accident. Asking to "restore" a window — the usual way to un-minimise one — *shrinks* a

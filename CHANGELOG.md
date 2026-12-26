@@ -19,6 +19,7 @@ The game keeps the art of every battle until it closes. In our tests our rebuilt
 measurements are written down in the architecture guide.
 
 *Technical:* `docs/architecture.md` → "Memory: loaded art is never freed" (#87).
+[#123](https://github.com/Banner-Saga-Factions/BSF-Client/pull/123).
 
 ### Save, load and delete parties on the Proving Grounds screen
 

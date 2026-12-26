@@ -11,6 +11,15 @@ been removed. The current download is on the
 
 ## [Unreleased]
 
+### Notes on why the game can crash after a few battles
+
+The game keeps the art of every battle until it closes. In our tests it crashed within three to five
+battles when limited to 2 GB of memory, the limit the original game has. Our rebuilt game may use 4 GB,
+and it finished the same battles. Nothing in the game changed here: the measurements are written down in
+the architecture guide.
+
+*Technical:* `docs/architecture.md` → "Memory: loaded art is never freed" (#87).
+
 ### The game shows where to read the privacy policy, and stops calling the old studio
 
 A line at the bottom right now reads "Privacy policy: https://bsf-server.duckdns.org/privacy".

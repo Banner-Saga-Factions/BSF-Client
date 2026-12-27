@@ -93,7 +93,7 @@ reports arriving anywhere, so anything waiting for a landing message waits forev
 - Several arguments set the **same single run-mode value**, so whichever comes last wins. `--factions`
   sets it to FACTIONS; `--versus_start` sets it to FACTIONS *and* asks for the match search, so that one
   argument was quietly doing two jobs; `--developer` sets it to something else.
-- The mode decides `startInFactions` (`GameMainAir.as:724`), and `ReadyState` only enters the state
+- The mode decides `startInFactions` (set in `GameMainAir.as`), and `ReadyState` only enters the state
   that leads to the town when that is true. Otherwise it stops at the main menu.
 - **The rule is not about `--developer` in particular.** `startInFactions` is true only for FACTIONS, so
   *anything* else stops at the main menu — including the default, which is BETA when there are arguments

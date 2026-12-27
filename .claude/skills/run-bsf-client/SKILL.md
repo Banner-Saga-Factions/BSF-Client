@@ -408,7 +408,7 @@ tutorial. Pick another:
 not end up as FACTIONS, so `ReadyState` never entered the state that leads to the town.
 Several arguments set that one value and the last one wins, so what matters is which one
 comes last — and *anything* other than FACTIONS stops at the main menu, including the
-default when no mode argument is given at all. If you have edited the launcher's argument
+default when none of the arguments sets the mode. If you have edited the launcher's argument
 list, check that `--factions` or `--versus_start` is still in it and still last.
 
 **A screenshot came back tiny or blank.** Tiny means the window was never maximized.

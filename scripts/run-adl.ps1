@@ -157,7 +157,7 @@ if (-not $serverUp) {
 # Several arguments set that one value and the last one given wins, so what matters is not which
 # ones appear but which one appears last. --factions sets it; --versus_start sets it as well AND
 # asks for the match search; --developer sets it to something else. Anything other than FACTIONS -
-# including the default, which is BETA when no mode argument is given at all - means ReadyState
+# including the default, which is BETA when no argument here sets the mode - means ReadyState
 # never enters FactionsState and the game stops at the main menu without announcing a place.
 #
 # WE USED TO PASS --developer HERE AND IT DID NOTHING IN THIS LIST: in both landings a later

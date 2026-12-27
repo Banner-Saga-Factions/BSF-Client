@@ -14,11 +14,11 @@ been removed. Get the current setup file from
 ### The game reaches the community server without its shortcut
 
 Started from its own file instead of the Start-menu shortcut, the installed game went to an old address that no
-longer answers, and after Combat the loading screen never finished. Now a start with no options does what the shortcut
+longer works, and after Combat the loading screen never finished. Now a start with no options does what the shortcut
 does: it signs in to the community server and goes straight into the game.
 
 If you start the game with options of your own, add `--server` too. Without it the game looks for a server on your
-own PC, so that a test start never reaches the live server by accident. The old studio's `--qa` option is gone.
+own PC. The old studio's `--qa` option is gone.
 
 *Technical:* new `CommunityServer.as`, used by `GameMainAir.as`, `GameConfig.as` and `PrivacyLine.as`. New test:
 `tests/default-server.test.js`. `docs/architecture.md` → "Boot sequence", step 3. #135.

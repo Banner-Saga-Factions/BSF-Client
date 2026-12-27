@@ -8,8 +8,7 @@
 // It only reads the source. That the game really signs in there needs the running game.
 //
 // Started with no options at all, as by a double-click, the game uses the community server. Started
-// with any option but no --server, it uses this PC, so a developer's start never reaches the live
-// server by accident.
+// with options but no --server, it uses this PC.
 
 'use strict';
 
@@ -77,10 +76,25 @@ test('the default options are used only when there are none, after the settings 
     setup,
     /ignoring AppInfo args[^\n]*\n {9}\}\n\s*?\n? {9}if\(args\.length == 0\)\s*\{[^{}]*args = CommunityServer\.launchOptions\(\);[^{}]*\}/
   );
+  // The options tested for are the ones the game was really started with.
+  assert.strictEqual(setup.split(/\bargs = /).length - 1, 2, 'doSetup must set args only from the start and from CommunityServer');
+  assert.ok(setup.includes('args = invokeArguments.concat();'));
   const settingsFile = setup.indexOf('appInfo.ini["args"]');
   const defaults = setup.indexOf('CommunityServer.launchOptions()');
   const reader = setup.indexOf('parseArguments(args)');
   assert.ok(settingsFile >= 0 && settingsFile < defaults && defaults < reader);
+});
+
+test('--server is read, and handed on to the game', () => {
+  const game = code('GameMainAir.as');
+  assert.match(
+    functionBody(game, 'private function parseArguments('),
+    /if\(_loc18_ == "--server"\)\s*\{\s*serverOverridden = true;\s*server = param1\[\+\+_loc15_\];/
+  );
+  assert.match(
+    functionBody(game, 'private function doSetup()'),
+    /if\(server\)\s*\{\s*wrapper\.config\.gameServerUrl = server;/
+  );
 });
 
 test('options that name no server mean this PC', () => {

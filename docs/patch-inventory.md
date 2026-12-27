@@ -14,7 +14,7 @@ buried in a plan.
 |---|---|---|
 | Patched/added `.as` overlays | **75** | The behavior + repair surface below. |
 | Embedded font glyph data | 3 `.cff` | `src/_assets/*.cff` — the outlines the three font wrappers re-embed. |
-| AIR descriptor | 1 | `META-INF/AIR/application.xml` — **outside `src/`**; declares the `extendedDesktop` profile (needed by the mod bridge's NativeProcess) and lists the platform ANEs (Adobe Native Extensions — bundled native-code plugins, e.g. Steamworks and FMOD). No `bsf://` link is needed: the Discord sign-in opens the browser and asks the server until the player is done. |
+| AIR descriptor | 1 | `META-INF/AIR/application.xml` — **outside `src/`**; declares the `extendedDesktop` profile (needed by the mod bridge's NativeProcess) and lists the platform ANEs (Adobe Native Extensions — bundled native-code plugins, e.g. Steamworks and FMOD). No `bsf://` link is needed: the Discord sign-in opens the browser and asks the server until the player is done. The window title is our version's own name, without a number (#136). |
 
 **Two kinds of patch.** About a sixth of the 75 overlays change **no behavior at all** — they are
 faithful repairs of code the JPEXS decompiler mangled (illegal class names, lost imports, raw

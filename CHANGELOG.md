@@ -24,6 +24,15 @@ server doesn't answer, the game starts as before. Version 1.13.0 can't do this, 
 `TownPage.as`. The version is kept in `SetupVersion.as` only: `build-installer.ps1` takes it from the build, and its `-Version`
 option is gone. New test: `tests/update-notice.test.js`. `docs/wire-protocol.md` → "The newest version". #139.
 
+### Our version has its own name and icon
+
+The shortcuts, the installer, the line in "Apps & features" and the window title now say "Factions (The Banner Saga Community Version)",
+so it is easier to tell apart from the Steam copy. The shortcuts, "Apps & features" and the setup file
+show a new icon: two fighters from the game's own art. Updating removes the two shortcuts with the old name.
+
+*Technical:* new `installer/bsf-community.ico`; `installer/bsf-factions.iss`, `scripts/build-installer.ps1`,
+the window title in `META-INF/AIR/application.xml`. New test: `tests/installer-name.test.js`. #136.
+
 ### The game reaches the community server without its shortcut
 
 Started from its own file instead of the Start-menu shortcut, the installed game went to an old address that no

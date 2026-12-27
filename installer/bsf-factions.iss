@@ -28,7 +28,7 @@
   #define OutputDir "..\_build\installer"
 #endif
 
-#define AppName "The Banner Saga Factions (Community Server)"
+#define AppName "Factions (The Banner Saga Community Version)"
 #define GameExe "The Banner Saga Factions.exe"
 
 [Setup]
@@ -50,7 +50,10 @@ DisableProgramGroupPage=yes
 ; The game and its add-ons are 32-bit.
 ArchitecturesAllowed=x86compatible
 InfoBeforeFile={#InfoFile}
-UninstallDisplayIcon={app}\win32\{#GameExe}
+; Our own icon, so this copy is told apart from the Steam one (BSF-Client #136). The game's .exe
+; keeps Stoic's.
+SetupIconFile=bsf-community.ico
+UninstallDisplayIcon={app}\bsf-community.ico
 UninstallDisplayName={#AppName}
 OutputDir={#OutputDir}
 OutputBaseFilename=BSF-Client-Setup-{#AppVersion}
@@ -61,7 +64,14 @@ WizardStyle=modern
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[InstallDelete]
+; Versions up to 1.13.0 named their shortcuts differently, and Inno does not remove an old shortcut
+; when the name changes, so an update would leave two. Exactly these two files, nothing else.
+Type: files; Name: "{userprograms}\The Banner Saga Factions (Community Server).lnk"
+Type: files; Name: "{userdesktop}\The Banner Saga Factions (Community Server).lnk"
+
 [Files]
+Source: "bsf-community.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; The second guard behind build-installer.ps1: never ship the SDK's own tools (licence 3.3(a)(iv)),
 ; the original game file kept as a backup, or the test helper in mods\.
 Source: "{#StageDir}\win32\*"; DestDir: "{app}\win32"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "bk-app.game.air.swf,adl*.exe,adt*,\mods"
@@ -71,8 +81,8 @@ Source: "{#StageDir}\gui\*"; DestDir: "{app}\gui"; Flags: recursesubdirs createa
 [Icons]
 ; The game must start from inside win32\. Started from another folder (measured with the
 ; repository's) with --steam true, Steam closes it and opens the 2013 copy in the Steam library.
-Name: "{userprograms}\{#AppName}"; Filename: "{app}\win32\{#GameExe}"; Parameters: "{#LaunchArgs}"; WorkingDir: "{app}\win32"
-Name: "{userdesktop}\{#AppName}"; Filename: "{app}\win32\{#GameExe}"; Parameters: "{#LaunchArgs}"; WorkingDir: "{app}\win32"; Tasks: desktopicon
+Name: "{userprograms}\{#AppName}"; Filename: "{app}\win32\{#GameExe}"; Parameters: "{#LaunchArgs}"; WorkingDir: "{app}\win32"; IconFilename: "{app}\bsf-community.ico"
+Name: "{userdesktop}\{#AppName}"; Filename: "{app}\win32\{#GameExe}"; Parameters: "{#LaunchArgs}"; WorkingDir: "{app}\win32"; IconFilename: "{app}\bsf-community.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\win32\{#GameExe}"; Parameters: "{#LaunchArgs}"; WorkingDir: "{app}\win32"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent unchecked

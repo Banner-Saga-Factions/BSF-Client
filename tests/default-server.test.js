@@ -26,6 +26,7 @@ const THIS_PC = 'http://localhost:8082/';
 function code(relative) {
   return fs
     .readFileSync(path.join(SRC, relative), 'utf8')
+    .replace(/\r\n/g, '\n')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s*\/\/.*$/gm, '');
 }
@@ -91,10 +92,10 @@ test('--server is read, and handed on to the game', () => {
     functionBody(game, 'private function parseArguments('),
     /if\(_loc18_ == "--server"\)\s*\{\s*serverOverridden = true;\s*server = param1\[\+\+_loc15_\];/
   );
-  assert.match(
-    functionBody(game, 'private function doSetup()'),
-    /if\(server\)\s*\{\s*wrapper\.config\.gameServerUrl = server;/
-  );
+  const setup = functionBody(game, 'private function doSetup()');
+  assert.match(setup, /if\(server\)\s*\{\s*wrapper\.config\.gameServerUrl = server;/);
+  // startLoading fills in this PC when it has no server yet.
+  assert.ok(setup.indexOf('gameServerUrl = server;') < setup.indexOf('wrapper.startLoading();'));
 });
 
 test('options that name no server mean this PC', () => {

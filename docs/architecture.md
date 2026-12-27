@@ -269,7 +269,7 @@ The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
    No iOS/Android branch exists. On mobile the `else` arm fires and the client logs `"UNSUPPORTED OS"` — mobile crossplay work needs to add those branches. See `bsf-server/misc/Findings-Client-ActionScript-Crossplay.md` ([local](../../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md)) Item 6.
 
 3. **Which server.** It depends on how the game was started (BSF-Client #135). Both addresses are in
-   `src/game/cfg/CommunityServer.as`, the only place the live one is written:
+   `src/game/cfg/CommunityServer.as`, the only place in `src/` the live one is written:
 
    | Started with | Server | Lands |
    |---|---|---|

@@ -28,6 +28,7 @@
 # of JPEXS decompiler artifacts (missing 'override', minor type mismatches).
 # Fix them one at a time — the output is ~95% compilable as-is.
 
+[CmdletBinding(PositionalBinding = $false)]   # a mistyped option is refused, not ignored
 param(
     [ValidateSet("windows","bundle","android","ios")]
     [string]$Target      = "windows",

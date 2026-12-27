@@ -20,7 +20,7 @@ until the game has ended. In 15 test closes with that copy the game did not cras
 crashed in all 15. This is an option of the build, and it is off unless asked for.
 
 *Technical:* new `scripts/patch-sound-addon.ps1`; `build.ps1 -Target bundle -KeepSoundLoaded`; `build-anes.ps1`
-now also works when started from Git Bash. New test: `tests/sound-addon.test.js`. `docs/architecture.md` →
+now also works when started from Git Bash, and `build.ps1` refuses a mistyped option. New test: `tests/sound-addon.test.js`. `docs/architecture.md` →
 "Why the game crashes when it closes". #124.
 
 ### The game's log now mentions many errors that nothing caught

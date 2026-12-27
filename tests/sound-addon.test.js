@@ -35,8 +35,8 @@ function tempFolder(t) {
   return dir;
 }
 
-function powershell(args, exe = 'powershell') {
-  const run = spawnSync(exe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', ...args], { encoding: 'utf8' });
+function powershell(args, env = {}) {
+  const run = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
   assert.ifError(run.error);
   return { code: run.status, text: run.stdout + run.stderr };
 }
@@ -130,6 +130,27 @@ test('it never writes over the file it reads', { skip: noGame }, t => {
   assert.strictEqual(sha256(file), SHIPPED);
 });
 
+test('it never writes over a file that is already there', { skip: noGame }, t => {
+  const out = path.join(tempFolder(t), 'NativeFmod.dll');
+  fs.writeFileSync(out, 'keep me');
+  const run = patch('-InPath', ADDON, '-OutPath', out);
+  assert.notStrictEqual(run.code, 0);
+  assert.match(run.text, /already a file/);
+  assert.strictEqual(fs.readFileSync(out, 'utf8'), 'keep me');
+});
+
+test('build.ps1 refuses a mistyped option instead of building without the repair', () => {
+  const run = powershell(['-File', path.join(SCRIPTS, 'build.ps1'), '-Target', 'bundle', '-KeepSoundLoded', '-GamePath', 'Z:\\none'], { AIR_HOME: '' });
+  assert.notStrictEqual(run.code, 0);
+  assert.match(run.text, /KeepSoundLoded/);
+});
+
+test('build.ps1 refuses the repair for a package that has no sound add-on', () => {
+  const run = powershell(['-File', path.join(SCRIPTS, 'build.ps1'), '-KeepSoundLoaded'], { AIR_HOME: '' });
+  assert.notStrictEqual(run.code, 0);
+  assert.match(run.text, /only works with -Target bundle/);
+});
+
 const noSdk = noGame || (process.env.AIR_HOME ? false : 'AIR_HOME is not set');
 for (const [name, args, expected] of [
   ['the packaged add-on is the shipped one unless the repair is asked for', [], SHIPPED],
@@ -137,8 +158,12 @@ for (const [name, args, expected] of [
 ]) {
   test(name, { skip: noSdk }, t => {
     const outDir = tempFolder(t);
+    const mine = path.join(outDir, 'work', 'keep.txt');
+    fs.mkdirSync(path.dirname(mine));
+    fs.writeFileSync(mine, 'keep me');
     const run = powershell(['-File', path.join(SCRIPTS, 'build-anes.ps1'), '-GamePath', GAME, '-OutDir', outDir, ...args]);
     assert.strictEqual(run.code, 0, run.text);
+    assert.ok(fs.existsSync(mine), 'a folder that was already there was deleted');
     const open = path.join(outDir, 'open');
     fs.mkdirSync(open);
     const tar = spawnSync(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xf', path.join(outDir, 'air.fmod.ane.FmodContext.ane'), '-C', open]);

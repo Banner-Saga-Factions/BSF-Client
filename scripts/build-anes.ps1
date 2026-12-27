@@ -38,7 +38,8 @@ if (-not (Test-Path $extRoot)) { Write-Error "No add-ons found at '$extRoot'. Pa
 $RepoRoot = Split-Path $PSScriptRoot
 if (-not $OutDir) { $OutDir = Join-Path $RepoRoot "_build\anes" }
 $OutDir   = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)
-$workRoot = Join-Path $OutDir "work"
+# A new name each time: this folder is deleted at the end, so it must never be one somebody else made.
+$workRoot = Join-Path ([IO.Path]::GetTempPath()) "build-anes-$([guid]::NewGuid())"
 # Windows' own tar, by its full path: started from Git Bash, plain "tar.exe" is Git's, which cannot
 # make a zip and reads "C:" as another computer's name.
 $tar = Join-Path $env:SystemRoot "System32\tar.exe"

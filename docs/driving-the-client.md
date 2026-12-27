@@ -520,13 +520,14 @@ Search instead for something that appears only when the fault is real — here, 
 `failed to allocate memory`. Those are two different lines, and neither is the other: `3503` is what
 the extension call threw, and `failed to allocate memory` is what the sound engine itself reported.
 
-**Trap 5 — a crash can leave no trace when a tool started the game.** Git Bash tells Windows not to report
-crashes, and every program it starts inherits that. The game then crashes with no entry in the Windows
-Application log and no error window, so both look clean (measured for #124: 15 crashes in a row, none recorded).
+**Trap 5 — a crash can leave no trace when a tool started the game.** Git Bash and Node both tell Windows
+not to report crashes, and a program they start directly inherits that. PowerShell 7 (`pwsh`) passes the
+setting on. The game then crashes with no entry in the Windows Application log and no error window, so both
+look clean (measured for #124: 15 crashes with the game started from Git Bash, none recorded).
 - Start the game with the normal setting: from Python, `subprocess.Popen(..., creationflags=0x04000000)`
   (`CREATE_DEFAULT_ERROR_MODE`). This changes only that one start, not Windows.
 - Then judge by the Windows log, matching the process id. **Do not use the exit code there:** a game that
-  crashed and was reported can still end with 0. Without the reporting, the exit code is `0xc0000005`.
+  crashed and was reported can still end with 0. Without the reporting, the exit code of this crash was `0xc0000005`.
 - Close any "Application Error" window before the next run: it keeps the game's files in use.
 - Prove the check first: a build known to crash must show up in the log.
 

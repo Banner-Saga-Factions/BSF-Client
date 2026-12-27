@@ -12,6 +12,7 @@
 # The add-on is Stoic's file from 2013. It is not in this repository, and neither is the changed
 # copy: this script makes it from the builder's own Steam install, which is only read. It checks the
 # file's fingerprint (SHA-256) before and after, and writes nothing if either is not what it knows.
+# It never writes over a file that is already there.
 #
 # USAGE (normally run for you by build-anes.ps1 -KeepSoundLoaded):
 #   .\scripts\patch-sound-addon.ps1 -InPath <shipped NativeFmod.dll> -OutPath <changed copy>
@@ -39,13 +40,14 @@ $in  = (Resolve-Path -LiteralPath $InPath).ProviderPath
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutPath)
 if ($in -eq $out) { Stop-WithMessage "-InPath and -OutPath are the same file. The shipped add-on is never changed in place." }
 if ((Split-Path $out -Leaf) -ne "NativeFmod.dll") { Stop-WithMessage "-OutPath must end in NativeFmod.dll." }
+if (Test-Path -LiteralPath $out) { Stop-WithMessage "There is already a file at '$out'. Nothing was written." }
 
 $bytes = [IO.File]::ReadAllBytes($in)
 $found = Get-Fingerprint $bytes
 if ($found -ne $Shipped) { Stop-WithMessage "'$in' is not the sound add-on this script knows (fingerprint $found). Nothing was written." }
 
 # 1. The add-on's start routine begins with a call that prints a debug message. Point that call at
-#    the new code below. (File position 0x21c9; the code runs at 0x10002dc8.)
+#    the new code below. (File position 0x21c9 holds where the call goes.)
 $call = [byte[]](0x73, 0x11, 0x01, 0x00)
 [Array]::Copy($call, 0, $bytes, 0x21c9, $call.Length)
 

@@ -12,11 +12,11 @@ buried in a plan.
 
 | What | Count | Notes |
 |---|---|---|
-| Patched/added `.as` overlays | **67** | The behavior + repair surface below. |
+| Patched/added `.as` overlays | **71** | The behavior + repair surface below. |
 | Embedded font glyph data | 3 `.cff` | `src/_assets/*.cff` — the outlines the three font wrappers re-embed. |
 | AIR descriptor | 1 | `META-INF/AIR/application.xml` — **outside `src/`**; declares the `extendedDesktop` profile (needed by the mod bridge's NativeProcess) and lists the platform ANEs (Adobe Native Extensions — bundled native-code plugins, e.g. Steamworks and FMOD). No `bsf://` link is needed: the Discord sign-in opens the browser and asks the server until the player is done. |
 
-**Two kinds of patch.** About a sixth of the 67 overlays change **no behavior at all** — they are
+**Two kinds of patch.** About a sixth of the 71 overlays change **no behavior at all** — they are
 faithful repairs of code the JPEXS decompiler mangled (illegal class names, lost imports, raw
 bytecode opcodes). The rest are real fork changes: signing in without Steam, offline AI, the mod
 bridge, gui compatibility, and a log that is safer to share. Each row below says which it is.
@@ -57,7 +57,7 @@ flow, and the routes it uses, are in [`wire-protocol.md`](./wire-protocol.md) �
 | `src/engine/mod/ModAiBrain.as` | **New file.** One switch: which brain the offline computer opponent thinks with, `dredge` (the original planner) or `search` (the same planner plus a one-move look-ahead, the default). Read by `BattleStateTurnAi` as each computer turn starts; set by the bridge's `set_ai_brain`. Since Wave 4a, one setting per side (`computer`, `player`), and the near-best pick for measuring runs: a margin (0, off, by default) and a random-number generator of its own, seeded over the bridge, separate from the game's dice. | BSF-Client #31, Wave 4 — lets the match runner compare both brains on one build. A bridge setting rather than a setting in `BattleFsmConfig`, because a second, stale copy of that class ships inside `gui\battle_initiative.swf` ([`architecture.md`](./architecture.md) → "Resource SWFs and runtime class resolution"), and because a static setting needs a rebuild to flip. |
 | `src/engine/mod/ModAiSides.as` | **New file.** One switch: whether the offline computer also plays the player's side (AI vs AI). Off by default; set by the bridge's `set_ai_sides`; read by `BattleStateNextTurn` as each turn starts and ignored in an online battle. | BSF-Client #31, Wave 4a — lets one brain play another head to head, the yardstick for later AI waves. |
 
-## Log privacy (8)
+## Log privacy (9)
 
 Players share the game's log to report bugs, so it must not hold anything that lets someone sign in as
 them or shows who they are (BSF-Client #64, #95).
@@ -67,7 +67,8 @@ them or shows who they are (BSF-Client #64, #95).
 | `src/engine/core/logging/LogPrivacy.as` | **New file.** The rules. Removes registered secrets (session key, Steam proof, Discord hand-off key), the JSON fields `ModBridge` calls secret, chat text and player names in JSON, a session key in a web address, all but the last four digits of a Steam ID, and the Windows user name in a path. If a line can't be checked, a marker is logged in its place. | One place to read and test: `tests/log-privacy.test.js` runs this source without the game. |
 | `src/engine/core/logging/CleaningLogger.as` | **New file.** A `Logger` whose `debug`, `info` and `error` pass their text through `LogPrivacy.scrub` first. `GameWrapper` makes it. | Every line goes through here, so error dumps and lines added later are covered too. A new class rather than a patched `Logger`, because the sound add-on's own `Logger` replaces ours in the packaged game ([`architecture.md`](./architecture.md) → "The add-ons replace same-named classes too"). |
 | `src/engine/core/logging/UncaughtErrorLine.as` | **New file.** The words of the line for an error that nothing caught, and the limits on repeats. It is given only the kind of error and its number. | #125. `tests/log-privacy.test.js` runs this source without the game. |
-| `src/engine/core/logging/UncaughtErrorWatcher.as` | **New file.** Listens for errors that nothing caught, in the main file (`GameMainAir`) and in every loaded file (`DisplayResourceLoader`), and writes that line. It never reads the error's message and never cancels the event. In the packaged game it misses errors in code that runs when a picture or a screen has just finished loading. | #125. A player's log said nothing about any such error ([`architecture.md`](./architecture.md) → "Who hears an error that nothing caught"). |
+| `src/engine/core/logging/UncaughtErrorWatcher.as` | **New file.** Listens for errors that nothing caught, in the main file (`GameMainAir`) and in every loaded file (`DisplayResourceLoader`), and writes that line. `LoadListenerGuard` hands it the errors it cannot hear. It never reads the error's message and never cancels the event. In the packaged game it misses errors in code that runs when a data file or a sound list has just finished loading. | #125. A player's log said nothing about any such error ([`architecture.md`](./architecture.md) → "Who hears an error that nothing caught"). |
+| `src/engine/core/logging/LoadListenerGuard.as` | **New file.** Wraps each listener for a finished load, so that an error in it is noted and then thrown again. A load that had already finished calls its listener without the wrapper. Each picture, screen or animation has its own, which also finds the wrapper again when the listener is removed. | #125. In the packaged game nothing hears such an error ([`architecture.md`](./architecture.md) → "Who hears an error that nothing caught"). |
 | `src/engine/session/Credentials.as` | Registers the session key as it is set. The log line keeps the user number and drops both names and the key. | The user number is how two logs of one broken battle are matched. |
 | `src/engine/session/Chat.as` | The two "received" log lines give the room, and the length or enter/exit, instead of the text and the name. A chat line the server itself wrote is still printed. | A chat line is plain text, which no general rule can recognise. |
 | `src/game/session/actions/AuthTxn.as` | Its three log lines drop the player's name and the session key. | — |
@@ -112,11 +113,14 @@ resolution" first — it explains *why* a shim reaches some crashes and not othe
 | `src/game/gui/page/BattleHudPage.as` | Keeps the turn order bar at the bottom edge when the window changes size, and gives the "?" help the bar only when the battle screen accepted it. | BSF-Client #51 — `GuiBattleHelp`, also inside `battle.swf`, leaves its text boxes in a heap when it is given a refused bar. |
 | `src/game/gui/battle/initiative/GuiInitiative.as` | **Inert overlay.** The file's own doc block records that the gui-SWF's copy wins symbol linkage and runs instead of this one, so this app copy does **not** execute at runtime. | Retained for the speculative frame-left guards and as the reference for the reroute mechanism. A worked example of the gui-SWF blind spot ([`architecture.md`](./architecture.md)). |
 
-## Resource & scene loading (2)
+## Resource & scene loading (5)
 
 | File | What changed | Why |
 |---|---|---|
 | `src/engine/resource/loader/DisplayResourceLoader.as` | Routes `battle_initiative.swf` into `ApplicationDomain.currentDomain`. | `[Inference]` BSF-Client #12 "Crash A" — makes the gui-SWF's by-name `GuiUtil` resolve to our guarded copy. Fixed the reliable crash across long offline battles. Also has `UncaughtErrorWatcher` listen to each file as it is loaded (#125). |
+| `src/engine/resource/DisplayResource.as` | Sends its `complete` listeners through `LoadListenerGuard`. Parent of `MovieClipResource`, `SwfResource` and `BitmapResource`. | #125. The change cannot go in `Resource`, which the sound add-on replaces. |
+| `src/engine/resource/AnimClipResource.as` | The same, for animated pictures. | #125. It has another parent class. |
+| `src/engine/battle/def/IsoAnimLibraryResource.as` | The same, for a battle character's set of animations. | #125. It has another parent class. |
 | `src/engine/resource/ResourceTree.as` | Decompiler-artifact repair: file-internal classes (declared after the package block) don't inherit the file's imports (`:84`). | **No behavior change** — a faithful compile fix. |
 
 ## Board, landscape & battle-move rendering — decompiler repairs (4)
@@ -186,11 +190,11 @@ routes are in [`wire-protocol.md`](./wire-protocol.md) → *Roster*.
 
 ## Count reconciliation
 
-67 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 8 (log privacy) + 2 (privacy) + 7 (saved parties) + 14 (offline AI) + 8 (gui) + 2 (resource) +
+71 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 9 (log privacy) + 2 (privacy) + 7 (saved parties) + 14 (offline AI) + 8 (gui) + 5 (resource) +
 4 (board/landscape) + 4 (fonts) + 1 (audio) + 1 (saga) + 2 (view). Of these, **~11 are pure
 decompiler-artifact repairs** with no behavior change (`ResourceTree`, the four
 board/landscape repairs, the four font repairs, `NullSoundDriver`, and `TutorialTooltip`) — the honest "real
-fork behavior" surface is closer to **~56 files**.
+fork behavior" surface is closer to **~60 files**.
 
 `†` marks files that are also on the **12-stale-file list** (where the 2013 mirror is stale and the
 decompile is authoritative — see [`reference-codebases.md`](./reference-codebases.md)): `BattleBoard`,

@@ -86,10 +86,10 @@ Resource                         engine/resource/Resource.as:10   (EventDispatch
 │  ├─ URLBinaryResource          URLBinaryResource.as:6           binary ByteArray
 │  │  └─ CompressedTextResource  CompressedTextResource.as:3      gzipped text/JSON
 │  └─ DefResource                def/DefResource.as:8             a "def" data blob; auto-loads its children
-│     ├─ AnimClipResource        AnimClipResource.as:12           → an animation clip
+│     ├─ AnimClipResource        AnimClipResource.as:17           → an animation clip
 │     ├─ SoundLibraryResource    engine/sound/def/…:6             a bank of sounds
 │     └─ Iso{Anim,Vfx}LibraryResource   engine/battle/def/…       battle animation / effect libraries
-└─ DisplayResource               DisplayResource.as:6             wraps flash.display.Loader (a live display object)
+└─ DisplayResource               DisplayResource.as:14             wraps flash.display.Loader (a live display object)
    ├─ SwfResource                SwfResource.as:7                 a whole SWF's symbol library
    ├─ MovieClipResource          MovieClipResource.as:7           one "file.swf/Symbol" → a MovieClip
    └─ BitmapResource             BitmapResource.as:10             a bitmap / PNG
@@ -131,7 +131,7 @@ loader makes to hand its result back to the `Resource`.
 `DisplayResourceLoader.as`: normally each SWF gets a fresh, isolated domain (`null`), but our patch routes
 `battle_initiative.swf` into `ApplicationDomain.currentDomain` so its by-name references resolve to the app's
 patched classes. The reasoning (and the `[Inference]` comment right above that line) is catalogued in
-[`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (2)".
+[`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (5)".
 
 ## Object pooling
 
@@ -167,8 +167,9 @@ The same machinery serves three shapes of request. Following each once shows how
 
 The loader is almost entirely Stoic's original code; our footprint is deliberately tiny. The one edit to how
 files load is the domain reroute in `DisplayResourceLoader.as` (above) — plus the closely related resource/scene handling
-catalogued in [`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (2)". Everything else in
-this pipeline runs unmodified, which is why understanding it here — rather than through the patches — is the
+catalogued in [`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (5)". Listeners for a finished
+picture, screen or battle animation are also wrapped, so that an error in one reaches the log (#125). Everything
+else in this pipeline runs unmodified, which is why understanding it here — rather than through the patches — is the
 right mental model.
 
 ## Related reading

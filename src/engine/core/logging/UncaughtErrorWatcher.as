@@ -5,6 +5,7 @@ package engine.core.logging
    import flash.events.EventPhase;
    import flash.events.IEventDispatcher;
    import flash.events.UncaughtErrorEvent;
+   import flash.utils.Dictionary;
    import flash.utils.getQualifiedClassName;
 
    /**
@@ -14,9 +15,9 @@ package engine.core.logging
     * this, a player's log said nothing about such an error. It only listens: the game goes on, or
     * stops, exactly as it did.
     *
-    * LIMIT: in the packaged game it does not hear an error in code that runs because a Resource (a
-    * picture or a screen) has finished loading. See docs/architecture.md,
-    * "Who hears an error that nothing caught".
+    * In the packaged game it does not hear an error in a listener on a finished load. For pictures,
+    * screens and battle animations LoadListenerGuard calls note() instead. LIMIT: for data files and
+    * sound lists nothing does. See docs/architecture.md, "Who hears an error that nothing caught".
     *
     * It never cancels or stops the event, and never reads the error's own words (see
     * UncaughtErrorLine). tests/log-privacy.test.js checks both.
@@ -31,6 +32,10 @@ package engine.core.logging
       /** True while a line is being written. Writing one runs other code (the console, for one), and
        *  an error in there comes straight back here: answering it could go on for ever. */
       private static var s_writing:Boolean = false;
+
+      /** Errors note() has written, held weakly. They are thrown again, and where the listeners below
+       *  do hear that (always under the debug launcher), it must not give a second line. */
+      private static var s_noted:Dictionary = new Dictionary(true);
 
       /** Called once, with the main game file's own events and the log. */
       public static function start(param1:IEventDispatcher, param2:ILogger) : void
@@ -52,10 +57,31 @@ package engine.core.logging
          param1.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR,fileErrorHandler);
       }
 
+      /** Called by LoadListenerGuard with something it is about to throw again. */
+      public static function note(param1:*) : void
+      {
+         if(alreadyNoted(param1))
+         {
+            return;
+         }
+         // Only an error is remembered: remembering a text would silence it for good. So anything
+         // else that is thrown can give two lines under the debug launcher.
+         if(param1 is Error)
+         {
+            s_noted[param1] = true;
+         }
+         write(param1);
+      }
+
+      private static function alreadyNoted(param1:*) : Boolean
+      {
+         return param1 is Error && param1 in s_noted;
+      }
+
       private static function mainErrorHandler(param1:UncaughtErrorEvent) : void
       {
          // Anything else came up from a loaded file, and fileErrorHandler has already written it.
-         if(param1.eventPhase == EventPhase.AT_TARGET)
+         if(param1.eventPhase == EventPhase.AT_TARGET && !alreadyNoted(param1.error))
          {
             write(param1.error);
          }
@@ -63,7 +89,10 @@ package engine.core.logging
 
       private static function fileErrorHandler(param1:UncaughtErrorEvent) : void
       {
-         write(param1.error);
+         if(!alreadyNoted(param1.error))
+         {
+            write(param1.error);
+         }
       }
 
       /** Code can throw anything, not only an error, so `thrown` may be of any kind, or null. */

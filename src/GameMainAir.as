@@ -8,6 +8,7 @@ package
    import engine.battle.ability.effect.op.def.IdEffectOp;
    import engine.core.RunMode;
    import engine.core.logging.Logger;
+   import engine.core.logging.UncaughtErrorWatcher;
    import engine.core.util.EngineEnumInit;
    import engine.core.util.Enum;
    import engine.def.EngineJsonDef;
@@ -166,6 +167,8 @@ package
          appInfo = new AirAppInfo(this,"1.10.51","2013-07-13_21-45-52","dev",0);
          var _loc2_:GameWrapper = new GameWrapper(0,appInfo,FmodSoundDriver,false);
          wrappers.push(_loc2_);
+         // PATCH (#125): this is the first moment there is a log to write to.
+         UncaughtErrorWatcher.start(loaderInfo.uncaughtErrorEvents,wrappers[0].logger);
          appInfo.loadIni("tbs_config.ini");
          NativeApplication.nativeApplication.addEventListener("invoke",invokeHandler);
          NativeApplication.nativeApplication.addEventListener("exiting",exitingHandler);

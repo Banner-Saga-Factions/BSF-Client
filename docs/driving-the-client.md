@@ -176,9 +176,9 @@ quietly share the first id and log in as each other.
 > each side's **Ready** needed one or two clicks: look for "Hold", which means the click was taken.
 >
 > **A clean log does not prove that nothing failed.** The `#1034` above was thrown inside a listener for a
-> finished load, and in a packaged build no log line mentioned it. To find such an error, wrap the suspect
-> call in a `try`/`catch` that logs, in a test copy only. Then look at the screen too: release
-> 1.12.0 logged `GuiInitiative.init` in battles where the bar was missing.
+> finished load, and in release 1.12.0 no log line mentioned it. Our build now writes a line for an error
+> that nothing caught (§5), but an error that some code caught and dropped still leaves nothing. Look at the
+> screen too: release 1.12.0 logged `GuiInitiative.init` in battles where the bar was missing.
 
 That is the single most useful fact here for two-player testing: **one screenshot captures both
 players at once**, so there is no window to hunt for, nothing to alt-tab between, and no chance of the
@@ -449,6 +449,22 @@ numbers stay, because two players' logs of one battle are matched by them. A new
 player's chat line or name inside an ordinary sentence: the cleaning knows field names and shapes, not
 meaning. The rules are in `src/engine/core/logging/LogPrivacy.as`; test them without the game with
 `node --test tests/log-privacy.test.js`.
+
+**An error that nothing caught gets one line** (#125), at error level:
+`Nothing caught this error: TypeError #1034 (time 1)`. It gives the kind of error, its number and how often
+that pair has been seen; the frame number and the lines just before it help to place it.
+
+- **It never holds the error's own message**, which can name a unit or a file. For an error the game throws
+  itself the line often says only the kind, for example `IllegalOperationError, no number`.
+- **Repeats are held back:** the first five are written, then the 10th, 100th, 1,000th and so on, and at most
+  200 lines in one run. Two faults with the same kind and number share one count.
+- **It does not say where.** To find the place, wrap the suspect call in a `try`/`catch` that logs, in a test
+  copy only. Put it inside the listener: a `try` around `dispatchEvent` does not catch what a listener throws.
+- **Not covered:** an error before the log exists, at the very start. In a two-player window the line is
+  always in player one's log, whoever's error it was.
+
+The rules are in `src/engine/core/logging/UncaughtErrorLine.as`. How the error reaches it:
+[`architecture.md`](./architecture.md) → "Who hears an error that nothing caught".
 
 **A clean log under the debug launcher proves nothing about the packaged game's log.** The packaged game
 loads the sound add-on, whose old `Logger` replaces ours; the debug launcher has no

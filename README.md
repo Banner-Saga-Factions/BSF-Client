@@ -41,7 +41,7 @@ is the canonical historical artifact and is cited throughout the new docs.
 | Java 11+                    | Required by JPEXS. Install Temurin 21 from https://adoptium.net/                                                                                                                                                        |
 | JPEXS Free Flash Decompiler | Install to `C:\Program Files (x86)\FFDec\` — https://github.com/jindrapetrik/jpexs-decompiler/releases                                                                                                                  |
 | HARMAN AIR SDK 33.1+        | Set `AIR_HOME` env var to SDK root — https://airsdk.harman.com/                                                                                                                                                         |
-| Original SWF (v1.10.51)     | Not included. Default path: `C:\Program Files (x86)\Steam\steamapps\common\The Banner Saga Factions\win32\app.game.air.swf`. Fallback: unzip `BSF-Client-Stock.zip` from the [client releases page](https://github.com/Banner-Saga-Factions/BSF-Client/releases/latest); the file is `BSF-Factions-2013\win32\app.game.air.swf`. |
+| Original SWF (v1.10.51)     | Not included. Default path: `C:\Program Files (x86)\Steam\steamapps\common\The Banner Saga Factions\win32\app.game.air.swf`. Fallback: unzip `BSF-Client-Stock.zip` from the [client releases page](https://github.com/Banner-Saga-Factions/BSF-Client/releases/tag/client-v1.0.1); the file is `BSF-Factions-2013\win32\app.game.air.swf`. |
 
 ## Build workflow
 
@@ -63,8 +63,12 @@ our changes. There are two ways to start ours.
 
 ### If you installed it with our setup file
 
-Use the shortcut **The Banner Saga Factions (Community Server)** in the Start menu. It connects to the live
-community server. The setup file is not published yet; until it is, build your own copy as below.
+Get the setup file only from [our download page](https://bsf-server.duckdns.org/download), which also shows how to
+check that your copy is the one we made. What the server keeps about you is in the
+[privacy policy](https://bsf-server.duckdns.org/privacy).
+
+Then use the shortcut **The Banner Saga Factions (Community Server)** in the Start menu. It connects to the live
+community server.
 
 ### If you build it yourself
 

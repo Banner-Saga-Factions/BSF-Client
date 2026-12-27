@@ -4,12 +4,16 @@ What changed in this repository, newest first, written so a non-programmer can f
 entry links to the pull request that made the change.
 
 The one earlier public build was the v2-beta pre-release of 2026-06-17; its download page has since
-been removed. The current download is on the
-[releases page](https://github.com/Banner-Saga-Factions/BSF-Client/releases/latest).
+been removed. Get the current setup file from
+[our download page](https://bsf-server.duckdns.org/download).
 
 ---
 
 ## [Unreleased]
+
+## [1.13.0] - 2026-12-27
+
+The first setup file, [released](https://github.com/Banner-Saga-Factions/BSF-Client/releases/tag/client-v1.1) for Windows.
 
 ### A game build that does not crash when it closes
 

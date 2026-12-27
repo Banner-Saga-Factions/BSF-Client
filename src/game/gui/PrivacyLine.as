@@ -117,14 +117,33 @@ package game.gui
          layOut();
       }
 
-      private function layOut() : void
+      /** How far right something at the bottom of the window can reach without covering a "?" button.
+       *  UpdateNotice uses it too. */
+      public static function rightEdge(windowWidth:Number, windowHeight:Number, onScene:Boolean) : Number
       {
-         var rightEdge:Number = windowWidth - CORNER_HELP_WIDTH;
+         var edge:Number = windowWidth - CORNER_HELP_WIDTH;
          if(!onScene)
          {
-            rightEdge = Math.min(rightEdge,windowWidth / 2 + windowHeight * PAGE_HELP_SHARE);
+            edge = Math.min(edge,windowWidth / 2 + windowHeight * PAGE_HELP_SHARE);
          }
-         x = rightEdge - lineWidth;
+         return edge;
+      }
+
+      /** The town or a battle. */
+      public static function showsScene(config:GameConfig) : Boolean
+      {
+         return config.fsm && config.fsm.current is SceneState;
+      }
+
+      /** TownState is a SceneState too, without a turn order bar. */
+      public static function showsBattle(config:GameConfig) : Boolean
+      {
+         return showsScene(config) && !(config.fsm.current is TownState);
+      }
+
+      private function layOut() : void
+      {
+         x = rightEdge(windowWidth,windowHeight,onScene) - lineWidth;
          y = windowHeight - lineHeight - BOTTOM_MARGIN;
          if(inBattle && x < TURN_BAR_WIDTH)
          {
@@ -133,12 +152,11 @@ package game.gui
       }
 
       // Asks every frame, because the state machine that could announce a new screen does not exist yet
-      // when this line is made. It moves only when the answer changes. TownState is a SceneState too,
-      // without a turn order bar.
+      // when this line is made. It moves only when the answer changes.
       private function enterFrameHandler(event:Event) : void
       {
-         var nowOnScene:Boolean = config.fsm && config.fsm.current is SceneState;
-         var nowInBattle:Boolean = nowOnScene && !(config.fsm.current is TownState);
+         var nowOnScene:Boolean = showsScene(config);
+         var nowInBattle:Boolean = showsBattle(config);
          if(nowOnScene != onScene || nowInBattle != inBattle)
          {
             onScene = nowOnScene;

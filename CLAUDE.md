@@ -12,7 +12,7 @@ The full ~1,272-file AS3 source lives in `_decompiled/` (gitignored, generated b
 | `scripts/decompile.ps1` | Runs JPEXS to export the full AS3 source into `_decompiled/` |
 | `scripts/apply-patches.ps1` | Copies `src/` onto `_decompiled/` |
 | `scripts/build.ps1` | Compiles with `amxmlc`, packages with `adt` |
-| `tests/` | Tests that drive the **real running game** over the mod bridge, and seven that do not start it (`addon-classes`, `default-server`, `log-privacy`, `privacy-line`, `saved-parties`, `sound-addon`, `turn-order-bar`) — no framework to install, run with `node --test` from this folder. See [`docs/driving-the-client.md`](./docs/driving-the-client.md) → "The first automated test" |
+| `tests/` | Tests that drive the **real running game** over the mod bridge, and eight that do not start it (`addon-classes`, `default-server`, `log-privacy`, `privacy-line`, `saved-parties`, `sound-addon`, `turn-order-bar`, `update-notice`) — no framework to install, run with `node --test` from this folder. See [`docs/driving-the-client.md`](./docs/driving-the-client.md) → "The first automated test" |
 
 Key patch files (a representative subset — the full inventory is [`docs/patch-inventory.md`](./docs/patch-inventory.md)):
 
@@ -37,6 +37,7 @@ There are four AS3 trees total — one editable (`src/` + generated `_decompiled
 ## Documentation conventions
 
 - **Plain language in all prose.** Write docs, READMEs, PR descriptions, commit/changelog bodies, and comments so a non-programmer can follow them; gloss any unavoidable jargon on first use. This is the parent repo's rule ([`../CLAUDE.md`](../CLAUDE.md) → "Plain Language") — repeated here because this submodule is often opened on its own, where the parent guide isn't loaded.
+- **In guides, name the function, not the line number, for files in `src/`:** line numbers go out of date with the next patch.
 - **Durable concepts vs issue-specifics — cross-link, never duplicate.** Put reusable knowledge — a mental model, a verification method, a recurring gotcha — in the durable docs suite (`docs/`), **not** in an issue plan. Keep `misc/Plan-*.md` for issue-specific findings, decisions, and wave breakdowns, and have them *link* to the concept in `docs/`. Burying a reusable finding inside one issue's plan means the next session re-derives it from scratch — which is exactly how the gui-SWF resolution model and the decompile-provenance method got rediscovered repeatedly before they were finally written down.
 - **Where durable knowledge lives:** the SWF/runtime mental model + class-resolution + repair mechanisms → [`docs/architecture.md`](./docs/architecture.md); which mirror to read + the "did Stoic do it, or did we?" provenance recipe + the silent-decompile-loss trap → [`docs/reference-codebases.md`](./docs/reference-codebases.md); build mechanics → [`docs/build-workflow.md`](./docs/build-workflow.md); the whole-client on-ramp + the `GameFsm` game-flow spine → [`docs/client-overview.md`](./docs/client-overview.md) and [`docs/game-flow.md`](./docs/game-flow.md); the full `src/` patch surface → [`docs/patch-inventory.md`](./docs/patch-inventory.md). Tracked missing docs are inventoried in [`docs/doc-gaps.md`](./docs/doc-gaps.md) — fill the gap's doc, don't expand a plan. When a chat clarifies something reusable, land it in the right doc and point the plan at it.
 

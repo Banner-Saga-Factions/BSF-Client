@@ -29,14 +29,19 @@ test('the game shows the address the policy is published at', () => {
 
 test('every launch gets the line, after everything else is added', () => {
   const text = code('GameMainAir.as');
-  const setup = text.slice(text.indexOf('private function doSetup()'), text.indexOf('private function parseParties('));
-  assert.match(setup, /\n {9}addChild\(privacyLine\);\s*\}\s*$/, 'must be the last step of doSetup, inside no condition');
+  const setup = text.slice(text.indexOf('private function doSetup()'), text.indexOf('private function newestVersionHandler('));
+  // Only the check for a newer version comes after it, and that adds nothing until it is answered (#139).
+  assert.match(
+    setup,
+    /\n {9}addChild\(privacyLine\);\s*updateCheck = new UpdateCheck\([^;]*;\s*updateCheck\.start\(\);\s*\}\s*$/,
+    'must be the last thing doSetup adds, inside no condition'
+  );
 });
 
 test('a window that changes size places the line, and never stretches it', () => {
   const text = code('GameMainAir.as');
   const resize = text.slice(text.indexOf('function resizeHandler()'), text.indexOf('function addedToStageHandler('));
-  assert.match(resize, /else if\(_loc1_ != privacyLine\)\s*\{\s*_loc1_\.width = width;/);
+  assert.match(resize, /else if\(_loc1_ != privacyLine && _loc1_ != updateNotice\)\s*\{\s*_loc1_\.width = width;/);
   assert.match(resize, /privacyLine\.place\(width,height\);/);
 });
 

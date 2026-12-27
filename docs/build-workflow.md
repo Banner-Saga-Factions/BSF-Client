@@ -306,8 +306,16 @@ $env:AIR_HOME = "C:\AirSDK\AIRSDK_51.3.2"
 .\scripts\build-installer.ps1
 ```
 
-The script copies the bundle, plus `assets\` and `gui\` from the Steam install (only read), into `_build\installer-stage\`. It then writes `_build\installer\BSF-Client-Setup-<version>.exe` and prints the file's SHA-256 fingerprint. Its options:
-- `-Version`: the setup's own version, default `1.11.0`. It must be above the original game's `1.10.51`, and the script refuses anything else. The game's descriptor keeps Stoic's number.
+The script copies the bundle, plus `assets\` and `gui\` from the Steam install (only read), into `_build\installer-stage\`. It then writes `_build\installer\BSF-Client-Setup-<version>.exe` and prints the file's SHA-256 fingerprint.
+
+**The version** is `NUMBER` in `src/game/cfg/SetupVersion.as`, and nowhere else. The game compares it with the newest one the server names, so a setup file with another number would make the game wrong about itself. `build.ps1` reads it from the source it compiles and writes it to `_build\bundle\setup-version.txt`; `build-installer.ps1` takes it from there and has no option for it. It must be above the original game's `1.10.51`, which the game's descriptor keeps.
+
+**The order when publishing a version.** The server's answer is what makes every installed game say "a newer version is out", so the file must already be there:
+1. Raise `NUMBER`, commit, and build the bundle and the setup file from that commit.
+2. Publish the setup file on GitHub.
+3. Only then change `bsf-server/src/installerRelease.ts` ([local](../../bsf-server/src/installerRelease.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/installerRelease.ts)) and deploy the server.
+
+The script's options:
 - `-LaunchArgs`: what the shortcut passes to the game. The default, `--steam true --server http://localhost:8082/`, is for local tests, so never publish a setup file built without `-LaunchArgs`. The published shortcut passes `--steam true --server https://bsf-server.duckdns.org/ --factions`. Since BSF-Client #135 the game does the same when it is given no options.
 - `-PrivacyUrl`: shown before installing. Licence section 6.4 needs a published privacy policy, with its address shown inside the game as well, which the pre-install page alone does not do ([BSF-Custom-Server #377](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/issues/377)). Until then it is a placeholder.
 - `-GamePath`: the Steam install's `win32` folder, as for `build.ps1`.

@@ -213,6 +213,16 @@ The flow lives in `game/session/states/DiscordSignIn.as`, started from `PreAuthS
 
 The key is kept out of the game's log (both requests mark their replies as handled, so `GameFsm` does not write them out) and out of the mod bridge (`ModBridge.as` hides any field named `key`). What the server expects, step by step: `bsf-server/docs/client-contract.md` ([local](../../bsf-server/docs/client-contract.md#signing-in-through-discord--what-the-patched-game-must-do-251) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/client-contract.md#signing-in-through-discord--what-the-patched-game-must-do-251)) → *Signing in through Discord*; every route and reply: `bsf-server/docs/serverEndpoints.md` ([local](../../bsf-server/docs/serverEndpoints.md#discord-sign-in-hand-off-endpoints) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/serverEndpoints.md#discord-sign-in-hand-off-endpoints)) → *Discord sign-in (hand-off) Endpoints*.
 
+## The newest version (BSF-only, outside `/services`)
+
+`GET /download/version` asks which version of our setup file is the newest (BSF-Client #139). `game/cfg/UpdateCheck.as` sends it once at each launch, before signing in, and each time the player presses "Updates" in the town options panel. It goes to the server the game was started with, and not at all with `--offline`.
+
+- **The answer** is plain text: three numbers with dots, or an empty text when no setup file is out. Anything else, an error, more than 64 bytes, or ten seconds without an answer counts as "no answer". At launch a newer version brings up a box in the town, and no answer shows nothing; "Updates" says it could not check. Nothing waits for it, and a failure is not sent again.
+- **What is sent** says nothing about the player or their version. The program name is fixed as `BSF-Client`, and no cookies go with it. The AIR runtime adds headers that are the same for everyone with the same build: `Referer` (`app:/app.game.air.swf`), `Accept`, `Accept-Encoding`, `x-flash-version` (the runtime's version) and `x-air-appid` (a fingerprint of the game's fixed ID, not of the player or the PC). Like any request, it shows the server an IP address.
+- **The page that opens** is `CommunityServer.ADDRESS` + `download`, fixed in the game. The answer cannot change it.
+
+It does not pass through the game's own network code, so it is not in the mod bridge's record of requests either. The outcome is one `UpdateCheck` line in the game's log.
+
 ## Counting / sanity check
 
 Every `/services/*` route in this doc has a matching row in `bsf-server/docs/protocol-cross-reference.md` ([local](../../bsf-server/docs/protocol-cross-reference.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/protocol-cross-reference.md)), with one exception:

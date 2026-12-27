@@ -11,6 +11,19 @@ been removed. Get the current setup file from
 
 ## [Unreleased]
 
+### The game says when a newer version is out
+
+When a newer version is out, a small box at the bottom right of the town says so. **Update** opens our download page
+in the browser; close the game before you install. **Later** hides the box until the next start. A new **Updates** button
+in the town's options menu (the hammer icon, or Esc) checks whenever you like.
+
+To find out, the game asks the server which version is the newest. It sends nothing about you or your version, and when the
+server doesn't answer, the game starts as before. Version 1.13.0 can't do this, so its players will not see the box.
+
+*Technical:* new `SetupVersion.as`, `UpdateCheck.as` and `UpdateNotice.as`; `GameMainAir.as`, `PrivacyLine.as` and
+`TownPage.as`. The version is kept in `SetupVersion.as` only: `build-installer.ps1` takes it from the build, and its `-Version`
+option is gone. New test: `tests/update-notice.test.js`. `docs/wire-protocol.md` → "The newest version". #139.
+
 ### The game reaches the community server without its shortcut
 
 Started from its own file instead of the Start-menu shortcut, the installed game went to an old address that no

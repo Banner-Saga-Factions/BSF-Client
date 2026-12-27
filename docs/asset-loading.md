@@ -165,8 +165,8 @@ The same machinery serves three shapes of request. Following each once shows how
 
 ## Where our fork touches this
 
-The loader is almost entirely Stoic's original code; our footprint is deliberately tiny. The one edit is the
-domain reroute at `DisplayResourceLoader.as:73` (above) — plus the closely related resource/scene handling
+The loader is almost entirely Stoic's original code; our footprint is deliberately tiny. The one edit to how
+files load is the domain reroute in `DisplayResourceLoader.as` (above) — plus the closely related resource/scene handling
 catalogued in [`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (2)". Everything else in
 this pipeline runs unmodified, which is why understanding it here — rather than through the patches — is the
 right mental model.

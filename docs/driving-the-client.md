@@ -176,7 +176,7 @@ quietly share the first id and log in as each other.
 > each side's **Ready** needed one or two clicks: look for "Hold", which means the click was taken.
 >
 > **A clean log does not prove that nothing failed.** The `#1034` above was thrown inside a listener for a
-> finished load, and in a packaged build no log line mentioned it. Our build now writes a line for most
+> finished load, and in a packaged build no log line mentioned it. Our build now writes a line for many
 > errors that nothing caught, but **still not for that kind** (§5). To find one, wrap the suspect call in a
 > `try`/`catch` that logs, in a test copy only. Then look at the screen too: release 1.12.0 logged
 > `GuiInitiative.init` in battles where the bar was missing.
@@ -451,7 +451,7 @@ player's chat line or name inside an ordinary sentence: the cleaning knows field
 meaning. The rules are in `src/engine/core/logging/LogPrivacy.as`; test them without the game with
 `node --test tests/log-privacy.test.js`.
 
-**Most errors that nothing caught get one line** (#125), at error level:
+**Many errors that nothing caught get one line** (#125), at error level:
 `Nothing caught this error: TypeError #1034 (time 1)`. It gives the kind of error, its number and how often
 that pair has been seen; the frame number and the lines just before it help to place it.
 
@@ -462,7 +462,7 @@ that pair has been seen; the frame number and the lines just before it help to p
 - **It does not say where.** To find the place, wrap the suspect call in a `try`/`catch` that logs, in a test
   copy only. Put it inside the listener: a `try` around `dispatchEvent` does not catch what a listener throws.
 - **Not covered in the packaged game:** an error in code that runs because a picture or a screen has just
-  finished loading. The debug launcher does show those. An error before the log exists, at the very start,
+  finished loading. An error before the log exists, at the very start,
   is not covered either.
 - In a two-player window the line is always in player one's log, whoever's error it was.
 

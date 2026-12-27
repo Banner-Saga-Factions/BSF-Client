@@ -360,6 +360,10 @@ test('the error watcher never reads the words of an error, and never cancels or 
   const text = code('engine/core/logging/UncaughtErrorWatcher.as');
   assert.doesNotMatch(text, /\.message|\.text\b|\.name\b|getStackTrace|toString|String\(/);
   assert.doesNotMatch(text, /preventDefault|stopPropagation|stopImmediatePropagation/);
+  // The line is made from the kind and the number: handing over the error itself would write its words.
+  assert.deepStrictEqual(text.match(/UncaughtErrorLine\.next\([^;]*;/g), [
+    'UncaughtErrorLine.next(getQualifiedClassName(thrown),number);',
+  ]);
   // What was thrown is only ever tested, measured or asked for its number, never joined into text.
   assert.doesNotMatch(text, /\+\s*(thrown|param1|event)\b(?!\.errorID)|\b(thrown|event)\s*\+/);
   // Error(x) and ErrorEvent(x) are not safe here: Error(x) makes a NEW error, whose number is 0.

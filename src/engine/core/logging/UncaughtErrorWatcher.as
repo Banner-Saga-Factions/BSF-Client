@@ -15,8 +15,8 @@ package engine.core.logging
     * stops, exactly as it did.
     *
     * LIMIT: in the packaged game it does not hear an error in code that runs because a Resource (a
-    * picture or a screen) has finished loading. The debug launcher does not show this. See
-    * docs/architecture.md, "Who hears an error that nothing caught".
+    * picture or a screen) has finished loading. See docs/architecture.md,
+    * "Who hears an error that nothing caught".
     *
     * It never cancels or stops the event, and never reads the error's own words (see
     * UncaughtErrorLine). tests/log-privacy.test.js checks both.

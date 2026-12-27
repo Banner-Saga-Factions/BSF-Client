@@ -107,18 +107,18 @@ The sound add-on (`air.fmod.ane.FmodContext`) and the Steam add-on (`air.steamwo
 
 ### Who hears an error that nothing caught
 
-The runtime reports such an error as an `uncaughtError` event, and sends it to one file only. Listening in the main file is not enough. Measured in packaged builds:
+The runtime reports such an error as an `uncaughtError` event. Listening in the main file is not enough. Measured in packaged builds:
 
 | Where the error is thrown | Who hears it |
 |---|---|
-| Our listener for a click, a frame, a timer or a `Loader`, also when it calls into a loaded file that then fails | The main file |
+| Our listener for a frame, a timer or a `Loader`, also when it calls into a loaded file that then fails | The main file |
 | A failed download that nothing listens for (`IOErrorEvent #2032`) | The main file |
 | A loaded file's own listener, such as a timer it started, or our listener on an object from a loaded file | That file's `Loader`. The main file too, but only when the `Loader` is on the screen, and the game never puts it there |
-| **Our listener for a finished `Resource`**, the game's own class for a picture or a screen | **Nobody we can listen to, when the sound add-on is present.** Without the add-on, as under the debug launcher, the main file |
+| **Our listener for a picture or a screen that has just finished loading** (the game's `Resource` classes) | **Nobody we can listen to, when the sound add-on is present.** Without the add-on, the main file |
 
 So `UncaughtErrorWatcher` listens in the main file (`GameMainAir`) and on every `Loader` (`DisplayResourceLoader`, the only class in the game that makes one). The main file's listener ignores events that came up from a loaded file, so one error never gives two lines.
 
-**The last row is a gap in what the log shows.** Much of the code that builds a screen runs in such a listener, and so did the `#1034` that hid the turn order bar (#51). `[Inference]` The add-on's own copy of `Resource` is the cause, and the error goes to the add-on's file. We found no way to listen there: `LoaderInfo.getLoaderInfoByDefinition` answers null for every class and object we tried. The exact rule is not known: an error on a plain `Resource` made by hand did reach the main file.
+**The last row is a gap in what the log shows.** Much of the code that builds a screen runs in such a listener, and so did the `#1034` that hid the turn order bar (#51). `[Inference]` The add-on's own copy of `Resource` is the cause, and the error goes to the add-on's file. We found no way to listen there. The exact rule is not known: an error on a plain `Resource` made by hand did reach the main file.
 
 A trap when reading the number: `Error(x)` does not treat `x` as an error, as `Sprite(x)` would for a sprite. It makes a **new** error, whose number is 0. Write `(x as Error).errorID`.
 

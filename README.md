@@ -13,6 +13,8 @@ and the client-side bsf-refs guide. The original analysis at
 `bsf-server/misc/Findings-Client-ActionScript-Crossplay.md` ([local](../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md))
 is the canonical historical artifact and is cited throughout the new docs.
 
+**Just want to play it?** See [How to launch the rebuilt game](#how-to-launch-the-rebuilt-game).
+
 ## Documentation
 
 | Doc | Purpose |
@@ -22,6 +24,7 @@ is the canonical historical artifact and is cited throughout the new docs.
 | [`docs/game-flow.md`](./docs/game-flow.md) | The `GameFsm` spine — its states, the server actions, and the generic FSM base. |
 | [`docs/architecture.md`](./docs/architecture.md) | Patch-only repo model, runtime stack, `GameMainAir` boot sequence, and the resource-SWF crash model. |
 | [`docs/build-workflow.md`](./docs/build-workflow.md) | Decompile → patch → build flow, prerequisites, per-target packaging, FMOD audio + the AIR SDK wall, JPEXS fixes. |
+| [`docs/driving-the-client.md`](./docs/driving-the-client.md) | Running the real game by hand: launching, reading the screen, logs, and the traps. |
 | [`docs/wire-protocol.md`](./docs/wire-protocol.md) | Client side of every `/services/*` route, login flow, long-poll mechanics. |
 | [`docs/battle-engine.md`](./docs/battle-engine.md) | Battle FSM, entity ID format, DJB hash mechanics, common desync patterns. |
 | [`docs/ui-system.md`](./docs/ui-system.md) | The visible client: the two widget roots, the page/screen framework, and the battle HUD. |
@@ -52,6 +55,63 @@ is the canonical historical artifact and is cited throughout the new docs.
 # 3. Compile and package
 .\scripts\build.ps1 -Target windows    # or: android, ios
 ```
+
+## How to launch the rebuilt game
+
+"The rebuilt game" is our patched version, made from this repository. The copy from Steam is the original, without
+our changes. There are two ways to start ours.
+
+### If you installed it with our setup file
+
+Use the shortcut **The Banner Saga Factions (Community Server)** in the Start menu. It connects to the live
+community server. The setup file is not published yet; until it is, build your own copy as below.
+
+### If you build it yourself
+
+This plays against a server on your own PC, so nothing you do touches the live server. It has no sound; for a copy
+with sound, see [`docs/driving-the-client.md`](./docs/driving-the-client.md) → "The launch, in order". Do the
+[build workflow](#build-workflow) once first, with AIR SDK 51 or newer, and keep `AIR_HOME` set. Run every command
+in PowerShell, from this folder unless it says otherwise.
+
+**1. Make a separate game folder** (first time only, about 800 MB). Your Steam copy is only read:
+
+```powershell
+Copy-Item "${env:ProgramFiles(x86)}\Steam\steamapps\common\The Banner Saga Factions" "$env:USERPROFILE\BSF-game-test" -Recurse
+```
+
+**2. Build the game and put it in that folder** (after every code change):
+
+```powershell
+.\scripts\apply-patches.ps1
+.\scripts\build.ps1
+Copy-Item .\_build\app.game.air.swf "$env:USERPROFILE\BSF-game-test\win32\app.game.air.swf" -Force
+```
+
+**3. Start the server** in a second PowerShell window and leave it open. Set it up once with the Quick Start in
+`bsf-server/README.md` ([local](../bsf-server/README.md#-quick-start) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/README.md#-quick-start)),
+then run this in the `bsf-server` folder:
+
+```powershell
+yarn build
+node build\index.js
+```
+
+**4. Start the game** in the town:
+
+```powershell
+.\scripts\run-adl.ps1 -GamePath "$env:USERPROFILE\BSF-game-test\win32" -Landing camp
+```
+
+It signs in with a made-up test account, so Steam is not needed. In the town, press `Ctrl+Shift+A` for a practice
+battle against the computer.
+
+| If… | Then |
+| --- | --- |
+| it says the game file "is NOT the one we built" | repeat the last command of step 2 |
+| it warns that nothing is listening on `localhost:8082` | the server from step 3 is not running |
+| the server says port 8082 is already in use | another copy of the server is still running; close that one |
+
+More on launching, logs and testing by hand: [`docs/driving-the-client.md`](./docs/driving-the-client.md).
 
 ## What lives in this repo
 

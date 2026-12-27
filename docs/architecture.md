@@ -68,6 +68,34 @@ Measured 2026-12-26 with our bundle built from `e5183d0` (BSF-Client #87). Each 
 
 *Technical:* `ResourceManager.resourceUnloadHandler` looks up the resource that reached zero users, then returns; `m_resources` is never pruned. Map art is let go when a scene ends (`LandscapeView.cleanup` calls `resourceGroup.release()`). Adding the unload step alone would not be enough: `BattleBoardView.cleanup` never cleans up the unit views, `BitmapResource.unload` disposes its image only when it came from a SWF, `AnimClipResource.unload` leaves the frames cached in `AnimClipDef`, and an unloaded resource would stay in `m_resources` and be handed out again. `ResourceManager` is also an add-on class (see [the add-ons section](#the-add-ons-replace-same-named-classes-too)), so `[Inference]` a repair needs a class with a new name. The 4 GB setting is `IMAGE_FILE_LARGE_ADDRESS_AWARE` (`0x20`); the figures are `VirtualMemorySize64`, read about once a second (less often while a map loads).
 
+## Why the game crashes when it closes
+
+**With sound on, the packaged game crashes every time it closes**, whichever way it is closed. The player usually sees nothing: by then the game has signed out and its window is gone. The cause is in Stoic's 2013 sound add-on, not in our code, and turning the sound off (`--sound false`) avoids it.
+
+**What goes wrong.** FMOD, the sound library, plays on threads of its own (parts of a program that run side by side). Nothing tells it to stop when the game closes. The AIR runtime then removes the sound add-on (`NativeFmod.dll`) from memory, and Windows removes the FMOD libraries that only the add-on was using. Two threads can crash within a few thousandths of a second of each other, and Windows reports one of them:
+
+| Windows reports | What happened |
+|---|---|
+| `fmodex.dll`, offset `0xcc804` | FMOD's mixing thread, still playing, read sound data that had been freed with the add-on |
+| `ntdll.dll`, in `RtlDeleteCriticalSection` (the offset differs between Windows versions) | `fmodex.dll`, cleaning up as it was removed, deleted a lock kept inside `fmod_event.dll`, which was already gone |
+
+**The repair keeps the add-on loaded until the program has ended.** `scripts/patch-sound-addon.ps1` makes a copy of the add-on that asks Windows to load it once more when it starts. Windows counts those requests, so the runtime's own removal no longer takes anything away. When the program ends, Windows stops all its threads first, and nothing is left playing. `build.ps1 -Target bundle -KeepSoundLoaded` packages that copy; it is off by default. See [`build-workflow.md`](./build-workflow.md) → "Windows self-contained bundle".
+
+**Measured** (BSF-Client #124, 2026-12-26; AIR 51.3.2, one Windows 11 PC, local server; a crash is counted from the exit code):
+
+| How it was closed | Add-on as shipped: crashes / closes | Repaired add-on: crashes / closes |
+|---|---|---|
+| Window closed, in the town, no Steam | 5 / 5 | 0 / 5 |
+| Window closed, in a battle, no Steam | 5 / 5 | 0 / 5 |
+| Window closed, in the town, with Steam | 5 / 5 | 0 / 5 |
+| Window closed, in the town, sound off | 0 / 3 | not run |
+
+**What does not work**, so nobody tries it again:
+- **Asking the add-on to shut down from our code.** `FmodSoundDriver.dispose()` does that, and nothing in the game calls it. A test build that did call it still crashed (2 of 2), because the add-on's shutdown never stops FMOD.
+- **Also making the add-on shut FMOD down** (`FMOD_EventSystem_Release`). Both crashes above went away, and a new one came every time (8 of 8), inside FMOD's own clean-up: it tried to free memory that Windows says was not its to free. The reason was not found.
+
+**When testing an add-on**, the packaged game refuses to start if its game file or its app id was changed after packaging ("invalid license"), but it accepts a changed add-on DLL. So one bundle can be tried with several versions of a DLL.
+
 ## Resource SWFs and runtime class resolution
 
 The shipped client is **not one SWF.** It is a main application SWF (`app.game.air.swf`, ~1,272 classes — engine, battle FSM, AI, game logic) **plus a set of "resource" gui SWFs loaded on demand at runtime** (`battle_initiative.swf`, `great_hall.swf`, `mead_house.swf`, `battle.swf`, …). The resource SWFs carry **art _and_ some compiled UI code** — the "gui symbol classes" like `GuiInitiative`, `GuiGreatHall`, `GuiMeadHouse`, loaded by `engine/resource/loader/DisplayResourceLoader.as`.

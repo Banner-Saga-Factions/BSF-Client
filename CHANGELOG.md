@@ -11,6 +11,17 @@ been removed. The current download is on the
 
 ## [Unreleased]
 
+### A game build that does not crash when it closes
+
+With sound on, the game crashes each time it is closed. Usually nobody notices, because it has already signed
+out and its window is gone, but Windows can show an error window. The cause is in the 2013 sound add-on: Windows
+removes the sound library while it is still playing. The build script can now package a copy of the add-on that
+stays loaded until the game has ended. This is an option of the build, and it is off unless asked for.
+
+*Technical:* new `scripts/patch-sound-addon.ps1`; `build.ps1 -Target bundle -KeepSoundLoaded`; `build-anes.ps1`
+now also works when started from Git Bash. New test: `tests/sound-addon.test.js`. `docs/architecture.md` →
+"Why the game crashes when it closes". #124.
+
 ### The turn order bar shows in battles against another player
 
 The row of unit portraits at the bottom of the battle screen was missing in our battles against another

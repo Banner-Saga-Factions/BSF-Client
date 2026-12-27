@@ -12,11 +12,11 @@ buried in a plan.
 
 | What | Count | Notes |
 |---|---|---|
-| Patched/added `.as` overlays | **64** | The behavior + repair surface below. |
+| Patched/added `.as` overlays | **65** | The behavior + repair surface below. |
 | Embedded font glyph data | 3 `.cff` | `src/_assets/*.cff` — the outlines the three font wrappers re-embed. |
 | AIR descriptor | 1 | `META-INF/AIR/application.xml` — **outside `src/`**; declares the `extendedDesktop` profile (needed by the mod bridge's NativeProcess) and lists the platform ANEs (Adobe Native Extensions — bundled native-code plugins, e.g. Steamworks and FMOD). No `bsf://` link is needed: the Discord sign-in opens the browser and asks the server until the player is done. |
 
-**Two kinds of patch.** About a sixth of the 64 overlays change **no behavior at all** — they are
+**Two kinds of patch.** About a sixth of the 65 overlays change **no behavior at all** — they are
 faithful repairs of code the JPEXS decompiler mangled (illegal class names, lost imports, raw
 bytecode opcodes). The rest are real fork changes: signing in without Steam, offline AI, the mod
 bridge, gui compatibility, and a log that is safer to share. Each row below says which it is.
@@ -93,7 +93,7 @@ hash as multiplayer ([`battle-engine.md`](./battle-engine.md)); design write-up 
 | `src/game/session/states/GameStateDataEnum.as` | Adds the offline vs-AI mode data key (`:86`). | The typed flag that marks a session as an offline/spectator battle. |
 | `src/game/cfg/GameKeyBinder.as` | Adds a dev trigger — Ctrl+Shift+A launches an offline player-vs-AI battle (`:15`). | A developer shortcut into the feature. (Flagged as a public-release hardening item — the raw chord can fire in unintended contexts.) |
 
-## Battle HUD & gui compatibility (7)
+## Battle HUD & gui compatibility (8)
 
 Shims and guards that keep the older UI code baked into the **resource gui SWFs** from crashing against
 the modern app. Read [`architecture.md`](./architecture.md) → "Resource SWFs and runtime class
@@ -104,9 +104,10 @@ resolution" first — it explains *why* a shim reaches some crashes and not othe
 | `src/game/gui/GameGuiContext.as` | Re-adds context members Stoic moved onto `Legend`, delegating to `legend.*`: the `party`/`renown` getters (`:342`, `:347`) and the Mead-House hire members `rosterSlotAvailable`/`purchaseRosterUnit` (`:355`, `:360`). | `[Inference]` Fixes `#1069 (property not found)` when a stale gui SWF calls a member the modern context dropped. |
 | `src/game/gui/IGuiContext.as` | The same re-adds on the context **interface** — `party`/`renown` (`:80`, `:82`) and `rosterSlotAvailable`/`purchaseRosterUnit` (`:86`, `:88`). | Keeps the interface and its implementations in agreement. |
 | `src/game/gui/mock/MockGuiContext.as` | Mirrors the `party`/`renown` additions in the mock/test context (`implements IGuiContext`, imports `Legend`). | So the mock still satisfies the interface after the shim. `[Inference]` — inferred from its imports; no in-file comment. |
-| `src/game/gui/InfoBarHelper.as` | Guards the unguarded `guihud.initiative.infobar` chain (`:98`). | `[Inference]` BSF-Client #12 — a null in that chain crashed the HUD. |
+| `src/game/gui/InfoBarHelper.as` | Guards the `initiative.infobar` chain, and asks `BattleHudPageLoadHelper` for the bar instead of the battle screen. | `[Inference]` BSF-Client #12 — a null in that chain crashed the HUD. BSF-Client #51 — in a battle against another player the battle screen can have no bar, so the ability text, the battle error message and the "fled" message were skipped. |
 | `src/game/gui/GuiUtil.as` | Guards a null child parameter (`:136`). | `[Inference]` BSF-Client #12 — this is the **by-name reroute target**: routing `battle_initiative.swf` into the current domain makes the gui-SWF's `GuiInitiative` resolve *this* guarded `GuiUtil`, absorbing the null. |
-| `src/game/gui/page/BattleHudPageLoadHelper.as` | Guards the initiative-SWF load-completion race (`:422`). | `[Inference]` BSF-Client #12 finding #2 — the initiative SWF can finish loading at an awkward moment. |
+| `src/game/gui/page/BattleHudPageLoadHelper.as` | Guards the initiative-SWF load-completion race (`checkInitiativeEntities`). Adds the turn order bar to the battle screen when the screen refuses it (`showInitiative`). | `[Inference]` BSF-Client #12 finding #2 — the initiative SWF can finish loading at an awkward moment. BSF-Client #51 — in battles against another player the bar was missing; cause in [`Plan-Issue-12`](../misc/Plan-Issue-12-Player-vs-AI-Public-Release.md) 3.5b. |
+| `src/game/gui/page/BattleHudPage.as` | Keeps the turn order bar at the bottom edge when the window changes size, and gives the "?" help the bar only when the battle screen accepted it. | BSF-Client #51 — `GuiBattleHelp`, also inside `battle.swf`, leaves its text boxes in a heap when it is given a refused bar. |
 | `src/game/gui/battle/initiative/GuiInitiative.as` | **Inert overlay.** The file's own doc block records that the gui-SWF's copy wins symbol linkage and runs instead of this one, so this app copy does **not** execute at runtime. | Retained for the speculative frame-left guards and as the reference for the reroute mechanism. A worked example of the gui-SWF blind spot ([`architecture.md`](./architecture.md)). |
 
 ## Resource & scene loading (2)
@@ -183,11 +184,11 @@ routes are in [`wire-protocol.md`](./wire-protocol.md) → *Roster*.
 
 ## Count reconciliation
 
-64 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 6 (log privacy) + 2 (privacy) + 7 (saved parties) + 14 (offline AI) + 7 (gui) + 2 (resource) +
+65 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 6 (log privacy) + 2 (privacy) + 7 (saved parties) + 14 (offline AI) + 8 (gui) + 2 (resource) +
 4 (board/landscape) + 4 (fonts) + 1 (audio) + 1 (saga) + 2 (view). Of these, **~11 are pure
 decompiler-artifact repairs** with no behavior change (`ResourceTree`, the four
 board/landscape repairs, the four font repairs, `NullSoundDriver`, and `TutorialTooltip`) — the honest "real
-fork behavior" surface is closer to **~53 files**.
+fork behavior" surface is closer to **~54 files**.
 
 `†` marks files that are also on the **12-stale-file list** (where the 2013 mirror is stale and the
 decompile is authoritative — see [`reference-codebases.md`](./reference-codebases.md)): `BattleBoard`,

@@ -9,7 +9,7 @@ package game.gui
    import engine.battle.fsm.state.BattleStateError;
    import engine.battle.sim.IBattleParty;
    import engine.core.logging.ILogger;
-   import game.gui.battle.IGuiBattleHud;
+   import game.gui.battle.IGuiInitiative;
    import game.gui.page.BattleHudPage;
    import game.gui.page.BattleHudPageLoadHelper;
    
@@ -38,8 +38,10 @@ package game.gui
          }
          _battleHudPage.turn = _battleHudPage.fsm.turn;
          var _loc1_:BattleHudPageLoadHelper = _battleHudPage.battleHudPageLoadHelper;
-         var _loc4_:IGuiBattleHud = _loc1_.guihud;
-         if(!_loc4_.initiative)
+         // BSF-Client #51: ask the helper for the bar, here and below. The battle screen answers null
+         // when it did not recognise the bar, and then the messages below never appeared either.
+         var _loc4_:IGuiInitiative = _loc1_.initiative;
+         if(!_loc4_)
          {
             return;
          }
@@ -56,9 +58,9 @@ package game.gui
             showAbortedPage();
             return;
          }
-         if(_battleHudPage.turn)
+         if(_battleHudPage.turn && _loc4_.infobar)
          {
-            _battleHudPage.battleHudPageLoadHelper.guihud.initiative.infobar.text = getEntityAbilityString(_battleHudPage.turn.turnInteract);
+            _loc4_.infobar.text = getEntityAbilityString(_battleHudPage.turn.turnInteract);
          }
       }
       
@@ -98,8 +100,7 @@ package game.gui
          // [Inference] BSF-Client #12: same unguarded guihud.initiative.infobar chain as
          // showAbilityInfo -- executing an ability (guiAbilityPopupExecute) threw #1009 when a link
          // was null. Walk it null-safely; nothing to hide if the info bar isn't there.
-         var _loc1_:IGuiBattleHud = _battleHudPage.battleHudPageLoadHelper ? _battleHudPage.battleHudPageLoadHelper.guihud : null;
-         var _loc2_:* = _loc1_ ? _loc1_.initiative : null;
+         var _loc2_:IGuiInitiative = _battleHudPage.battleHudPageLoadHelper ? _battleHudPage.battleHudPageLoadHelper.initiative : null;
          var _loc3_:* = _loc2_ ? _loc2_.infobar : null;
          if(_loc3_)
          {
@@ -114,8 +115,7 @@ package game.gui
          // archer) threw #1009 when a link in that chain was null (the gui-SWF GuiInitiative's
          // infobar can be unset in the offline-AI HUD state). Walk it null-safely; if anything is
          // missing we just skip showing the info bar rather than crash. See Plan-Fix-Issue-12.
-         var _loc1_:IGuiBattleHud = _battleHudPage.battleHudPageLoadHelper ? _battleHudPage.battleHudPageLoadHelper.guihud : null;
-         var _loc2_:* = _loc1_ ? _loc1_.initiative : null;
+         var _loc2_:IGuiInitiative = _battleHudPage.battleHudPageLoadHelper ? _battleHudPage.battleHudPageLoadHelper.initiative : null;
          var _loc3_:* = _loc2_ ? _loc2_.infobar : null;
          if(_battleHudPage.turn.ability && _loc3_)
          {

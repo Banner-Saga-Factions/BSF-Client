@@ -158,6 +158,19 @@ which `Legend` subclass is live at runtime (it may override `hireRosterUnit` to 
 the runtime `Legend` subclass before asserting the hire silently no-ops — defer to the Wave-5 roster work.
 
 ### 3.5b [MEASURED 2026-08-23] HIGH — the reroute breaks the versus battle HUD (`#1034`)
+
+> **Fixed in `src/`, and two statements below corrected, 2026-12-26.**
+> - `GuiBattleHud` is **not** app code. The copy that runs is inside `battle.swf`; our app file holds only
+>   the interfaces. The change to its field suggested below therefore cannot reach the game.
+> - The bytecode is no stricter than the decompile: it uses `as`. The error comes from the next step,
+>   storing the result in a field typed `GuiInitiative`, when the name and the field mean different copies.
+> - It fails in one of two ways: release 1.12.0 refused the bar **without a word**, and this build throws
+>   `#1034`, which never reaches the log by itself.
+> - The fix is `BattleHudPageLoadHelper.showInitiative`: it lets the battle screen try, catches the error,
+>   and adds the bar itself if the screen did not.
+> - Checked in the running game: two players in one window, a battle against the computer (bar shown once),
+>   and a whole battle against the original game on a Steam Deck.
+
 Running two clients against each other on our build (`run-adl.ps1 -Username "a,b" -SteamId "1,2"`) throws:
 
 ```

@@ -11,12 +11,15 @@ been removed. The current download is on the
 
 ## [Unreleased]
 
-### The game's log now mentions errors that nothing caught
+### The game's log now mentions most errors that nothing caught
 
 When something failed and no part of the game was ready for it, the log said nothing, so a player's log could
 look clean after a fault. Now it gets one line with the kind of error, its number and how often it has
 happened. It leaves out the error's own message, which could hold a name. An error that keeps coming back is
 written only now and then, so it can't fill the log. The game itself plays as before.
+
+One kind is still missing from the log: an error in the code that runs when a picture or a screen has just
+finished loading.
 
 *Technical:* new `UncaughtErrorLine.as` and `UncaughtErrorWatcher.as`, started from `GameMainAir.as` and, for
 each loaded file, `DisplayResourceLoader.as`. New tests in `tests/log-privacy.test.js`. #125.

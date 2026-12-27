@@ -10,9 +10,13 @@ package engine.core.logging
    /**
     * UncaughtErrorWatcher — NEW FILE (not in original decompile). BSF patch (#125).
     *
-    * Hears every error that nothing caught and writes one line about it to the game's log. Before
+    * Hears errors that nothing caught and writes one line about each to the game's log. Before
     * this, a player's log said nothing about such an error. It only listens: the game goes on, or
     * stops, exactly as it did.
+    *
+    * LIMIT: in the packaged game it does not hear an error in code that runs because a Resource (a
+    * picture or a screen) has finished loading. The debug launcher does not show this. See
+    * docs/architecture.md, "Who hears an error that nothing caught".
     *
     * It never cancels or stops the event, and never reads the error's own words (see
     * UncaughtErrorLine). tests/log-privacy.test.js checks both.
@@ -41,8 +45,8 @@ package engine.core.logging
       }
 
       /** Called for every file the game loads. An error in a loaded file's own listener goes to that
-       *  file's Loader. It would reach the main file only if the Loader were on the screen, and the
-       *  game never puts it there. */
+       *  file's Loader. It reaches the main file only if the Loader is on the screen, and the game
+       *  never puts it there. */
       public static function watchFile(param1:Loader) : void
       {
          param1.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR,fileErrorHandler);

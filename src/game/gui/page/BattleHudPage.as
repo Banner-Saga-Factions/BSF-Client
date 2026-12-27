@@ -1160,7 +1160,7 @@ package game.gui.page
                }
                // BSF-Client #51: GuiBattleHelp is inside battle.swf too, and throws on a bar the battle
                // screen refused, leaving its text boxes in a heap. guihud.initiative is null then, and
-               // the help hides the two boxes about the bar and places the rest.
+               // the help hides the two boxes about the bar.
                battleHudPageLoadHelper.battleHelp.updateHelp(hornHelper.horn,battleHudPageLoadHelper.guihud.initiative,_chat,battleHudPageLoadHelper.options,this.width);
             }
             else if(battleHudPageLoadHelper.battleHelp.movieClip.parent)

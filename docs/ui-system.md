@@ -200,10 +200,10 @@ There is no single "options" screen — options live per-context (in-battle `Gui
 
 ## The battle HUD
 
-In battle, the `ScenePage` creates a **`BattleHudPage`** (`game/gui/page/BattleHudPage.as:56`, `extends
+In battle, the `ScenePage` creates a **`BattleHudPage`** (`game/gui/page/BattleHudPage.as`, `extends
 GamePage`) — the controls layered over the isometric board. Because there are many widgets, a helper loads them:
-**`BattleHudPageLoadHelper`** (`game/gui/page/BattleHudPageLoadHelper.as:19`) requests each one from its resource
-SWF in its constructor (`:95–121`) and wires it up as it arrives.
+**`BattleHudPageLoadHelper`** (`game/gui/page/BattleHudPageLoadHelper.as`) requests each one from its resource
+SWF in its constructor and wires it up as it arrives.
 
 | Widget | Class (`game/gui/battle/…`) | Resource SWF (symbol) |
 |---|---|---|
@@ -234,15 +234,14 @@ generation than your rebuilt app SWF. `GuiInitiative.as:1–17` opens with a hea
 
 That skew is what produces the offline-battle crash the fork had to fix: the initiative bar's SWF-resident copy
 throws a null-reference error (`#1009`) when the battle starts with no entities yet, killing the HUD
-(`BattleHudPageLoadHelper.checkInitiativeEntities`, `:420`, with the guard and its `[Inference]` explanation at
-`:422–432`). **The full model — why symbol-linked code can't be patched from the app, the by-name exception, and
+(`BattleHudPageLoadHelper.checkInitiativeEntities`, with the guard and its `[Inference]` explanation). **The full model — why symbol-linked code can't be patched from the app, the by-name exception, and
 the three repair mechanisms — is owned by [`architecture.md`](./architecture.md) → "Resource SWFs and runtime
 class resolution."** Read that before touching anything UI; this section only points at it.
 
 ## Where our fork touches this
 
 Our patches don't rewrite the UI — they **reach around** the stale SWF-resident widgets. The relevant edits are
-catalogued in [`patch-inventory.md`](./patch-inventory.md) → "Battle HUD & gui compatibility (7)": a guard in
+catalogued in [`patch-inventory.md`](./patch-inventory.md) → "Battle HUD & gui compatibility (8)": a guard in
 `BattleHudPageLoadHelper` so the empty initiative bar can't crash the HUD, app-side compatibility getters added
 back onto `GameGuiContext` (so a stale widget calling `party` / `renown` / `rosterSlotAvailable` still gets an
 answer, delegating to `Legend`), and a guarded `GuiUtil` the rerouted `battle_initiative.swf` resolves to by

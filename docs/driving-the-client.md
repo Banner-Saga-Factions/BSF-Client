@@ -153,14 +153,13 @@ comma-separated form:
 Pass one id per name; the launcher stops you if the counts differ, because otherwise the later views
 quietly share the first id and log in as each other.
 
-> ⚠ **Measured 2026-08-23: this launches, matches and deploys, but the battle does not start.** Both
+> ⚠ **Measured 2026-08-23, and no longer true (see 2026-12-26 below): this launches, matches and deploys,
+> but the battle does not start.** Both
 > halves logged in, found each other, and agreed on one battle (a single `battleId` across both). Both
 > reported themselves ready. Neither ever saw the other as ready — `remotesReady=false` throughout — so
 > the battle sat at its opening state. A separate fault appeared alongside it: a `#1034` type-coercion
-> error killed the initiative bar, in the known resource-SWF class-resolution blind spot (§8). The
-> shipped Steam build does complete two-player battles, so **for now two-player testing still belongs on
-> the shipped build.** Tracked as [BSF-Client#51](https://github.com/Banner-Saga-Factions/BSF-Client/issues/51);
-> do not read the paragraph above as "this works".
+> error killed the initiative bar, in the known resource-SWF class-resolution blind spot (§8). Tracked
+> as [BSF-Client#51](https://github.com/Banner-Saga-Factions/BSF-Client/issues/51).
 >
 > **Before believing you have hit this, check how long the run was given — a window closed early
 > fakes the same signature.** It happened while verifying the **shipped** build on 2026-09-18. In
@@ -587,15 +586,11 @@ redistribute, and the game is delisted from Steam. So the shipped copy is the le
 target. Work spent making our build testable is work spent on the build players will eventually have.
 
 **The capability gap is narrower than it looks — but it is not closed.** Two-player side-by-side is game
-code we compile, and our launcher now drives it (§1). Measured, it gets as far as both halves matching
-into one battle and both declaring themselves ready, and no further: neither sees the other as ready, and
-the initiative bar dies on the way with a type-coercion error in the resource-SWF blind spot below. The
-shipped copy still completes two-player battles. Beyond that, our build differs in runtime (modern AIR
+code we compile, and our launcher now drives it (§1). Beyond that, our build differs in runtime (modern AIR
 rather than the shipped 2013 one) and, under `adl`, in the missing extensions: no sound, no Steam. The
 packaged bundle (§1) has both.
 
-So: **run the bridge and single-client screen work against our build, and keep two-player on the shipped
-copy until the fault above is fixed.** The long-run direction is unchanged — our build is where this is
+So: **run the bridge and screen work against our build.** The long-run direction is unchanged — our build is where this is
 heading — but the handover is not done, and writing it down as done would have cost somebody a day.
 
 ### What the bridge can do today

@@ -99,7 +99,7 @@ test('the bar follows the bottom edge when the window changes size', () => {
   assert.match(body(code('game/gui/page/BattleHudPage.as'), 'resizeHandler'), /battleHudPageLoadHelper\.placeInitiative\(\);/);
 });
 
-test('whichever of the two files loads last shows the bar, before the bar is set up', () => {
+test('whichever of the two files loads last shows the bar', () => {
   const text = code(HELPER);
   assert.match(body(text, 'hudLoadedHandler'), /showInitiative\(\);/);
   assert.match(body(text, 'initiativeLoadedHandler'), /showInitiative\(\);[\s\S]*_initiative\.init\(/);

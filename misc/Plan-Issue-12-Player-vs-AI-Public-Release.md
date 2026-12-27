@@ -164,9 +164,8 @@ the runtime `Legend` subclass before asserting the hire silently no-ops — defe
 >   the interfaces. The change to its field suggested below therefore cannot reach the game.
 > - The bytecode is no stricter than the decompile: it uses `as`. The error comes from the next step,
 >   storing the result in a field typed `GuiInitiative`, when the name and the field mean different copies.
-> - Which way it fails depends on load order. Release 1.12.0 called the setter with null before the bar
->   had loaded, and later refused the bar **without a word**. Without that early call it throws `#1034`,
->   and nothing reaches the log.
+> - It fails in one of two ways: release 1.12.0 refused the bar **without a word**, and this build throws
+>   `#1034`, which never reaches the log by itself.
 > - The fix is `BattleHudPageLoadHelper.showInitiative`: it lets the battle screen try, catches the error,
 >   and adds the bar itself if the screen did not.
 > - Checked in the running game: two players in one window, a battle against the computer (bar shown once),

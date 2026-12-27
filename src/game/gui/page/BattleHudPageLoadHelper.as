@@ -396,12 +396,10 @@ package game.gui.page
       // BSF-Client #51: shows the turn order bar, the row of unit portraits at the bottom.
       //
       // battle.swf and battle_initiative.swf each carry their own copy of the class GuiInitiative.
-      // In a battle against another player GuiBattleHud.initiative refuses the bar, in one of two ways
-      // that depend on load order: without a word (release 1.12.0), or by throwing #1034, which never
-      // reaches the log (measured 2026-12-26). Offline battles load both files before the battle
-      // screen is created, and it accepts the bar. GuiBattleHud is inside battle.swf, where this build
-      // cannot patch it, so when it did not add the bar we add it to the same screen. Add it before
-      // _initiative.init, which remembers its parent and uses it later to hide and show the bar.
+      // GuiBattleHud.initiative can refuse the bar, in one of two ways: without a word (release
+      // 1.12.0), or by throwing #1034, which never reaches the log (measured 2026-12-26).
+      // GuiBattleHud is inside battle.swf, where this build cannot patch it, so when it did not add
+      // the bar we add it to the same screen.
       private function showInitiative() : void
       {
          if(!_guihud || !_initiative)

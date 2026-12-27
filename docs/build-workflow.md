@@ -267,7 +267,7 @@ $env:AIR_HOME = "C:\AirSDK\AIRSDK_51.3.2"
 .\scripts\build.ps1 -Target bundle
 ```
 
-Run it from PowerShell. Started from Git Bash it fails, because `build-anes.ps1` calls `tar.exe` and Git Bash finds its own `tar` first.
+**Without the crash on closing:** add `-KeepSoundLoaded`. With sound on, the game crashes each time it closes, because Windows removes the sound library while it is still playing. The option packages a changed copy of the sound add-on that stays loaded until the game has ended. `scripts/patch-sound-addon.ps1` makes that copy from your own Steam install and checks its fingerprint before and after. It is off unless you ask, because handing players a changed copy of a 2013 file is the owner's decision. Why it works: [`architecture.md`](./architecture.md) → "Why the game crashes when it closes".
 
 That one command compiles the game, then runs `scripts/build-anes.ps1`, then packages. `build-anes.ps1` repacks the two add-ons from the Steam install into `_build\anes\`; the Steam folder is only read. The finished folder is `_build\bundle\win32\`. Pass `-GamePath` if the Steam install is somewhere else. Like every package, it is signed, and it uses the certificate under [Signing certificate](#signing-certificate). `-StorePass` skips the password prompt, but use it only with a throwaway certificate, since the command line is saved in your shell history.
 

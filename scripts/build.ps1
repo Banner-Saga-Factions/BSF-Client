@@ -5,6 +5,7 @@
 #   .\scripts\build.ps1                    # compile-only: produces _build\app.game.air.swf (for adl)
 #   .\scripts\build.ps1 -Package           # also build + sign the .air installer (prompts for cert pw)
 #   .\scripts\build.ps1 -Target bundle     # a self-contained Windows game folder WITH sound
+#   .\scripts\build.ps1 -Target bundle -KeepSoundLoaded   # the same, without the crash on closing (#124)
 #   .\scripts\build.ps1 -Target android
 #   .\scripts\build.ps1 -Target ios
 #
@@ -27,6 +28,7 @@
 # of JPEXS decompiler artifacts (missing 'override', minor type mismatches).
 # Fix them one at a time — the output is ~95% compilable as-is.
 
+[CmdletBinding(PositionalBinding = $false)]   # a mistyped option is refused, not ignored
 param(
     [ValidateSet("windows","bundle","android","ios")]
     [string]$Target      = "windows",
@@ -39,8 +41,15 @@ param(
     [string]$StorePass   = "",
     # bundle only: the Steam install's win32 folder. It is only read, never changed: the add-ons,
     # the sound and Steam DLLs and the icons come from there and sit beside our compiled game.
-    [string]$GamePath    = "C:\Program Files (x86)\Steam\steamapps\common\The Banner Saga Factions\win32"
+    [string]$GamePath    = "C:\Program Files (x86)\Steam\steamapps\common\The Banner Saga Factions\win32",
+    # bundle only: package a changed copy of the sound add-on that stays loaded until the game has
+    # ended, so the game does not crash when it closes. See patch-sound-addon.ps1.
+    [switch]$KeepSoundLoaded
 )
+if ($KeepSoundLoaded -and $Target -ne "bundle") {
+    Write-Error "-KeepSoundLoaded only works with -Target bundle: no other package here carries the sound add-on."
+    exit 1
+}
 if ($Target -eq "bundle") { $Package = $true }   # a bundle is a package by definition
 
 if (-not $env:AIR_HOME) {
@@ -106,7 +115,7 @@ if ($Target -eq "windows") {
 }
 elseif ($Target -eq "bundle") {
     # 1. The two add-ons, repacked from the Steam install into _build\anes\.
-    & (Join-Path $PSScriptRoot "build-anes.ps1") -GamePath $GamePath
+    & (Join-Path $PSScriptRoot "build-anes.ps1") -GamePath $GamePath -KeepSoundLoaded:$KeepSoundLoaded
     if ($LASTEXITCODE -ne 0) { Write-Error "Rebuilding the add-ons failed."; exit 1 }
 
     # 2. A copy of the descriptor that names THIS SDK's version, as run-adl.ps1 does - but keeping

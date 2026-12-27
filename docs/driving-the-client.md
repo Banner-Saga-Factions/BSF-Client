@@ -428,7 +428,7 @@ server-side note is in `bsf-server/docs/client-contract.md` → "Measured eviden
 
 ---
 
-## 5. Where the logs are — and four traps
+## 5. Where the logs are — and five traps
 
 There are three log files, and only one of them is useful while the game is running.
 
@@ -519,6 +519,17 @@ whose audio was perfectly healthy, the second in a half that had no sound engine
 Search instead for something that appears only when the fault is real — here, `loadFSB` or
 `failed to allocate memory`. Those are two different lines, and neither is the other: `3503` is what
 the extension call threw, and `failed to allocate memory` is what the sound engine itself reported.
+
+**Trap 5 — a crash can leave no trace when a tool started the game.** Git Bash and Node both tell Windows
+not to report crashes, and a program they start directly inherits that. PowerShell 7 (`pwsh`) passes the
+setting on. The game then crashes with no entry in the Windows Application log and no error window, so both
+look clean (measured for #124: 15 crashes with the game started from Git Bash, none recorded).
+- Start the game with the normal setting: from Python, `subprocess.Popen(..., creationflags=0x04000000)`
+  (`CREATE_DEFAULT_ERROR_MODE`). This changes only that one start, not Windows.
+- Then judge by the Windows log, matching the process id. **Do not use the exit code there:** a game that
+  crashed and was reported can still end with 0. Without the reporting, the exit code of this crash was `0xc0000005`.
+- Close any "Application Error" window before the next run: it keeps the game's files in use.
+- Prove the check first: a build known to crash must show up in the log.
 
 **Reading it afterwards, count state entries, not message text.** The turn state appears under two
 spellings: `State.enterState [BattleFsm/BattleStateTurnAi]` marks an actual AI turn, while

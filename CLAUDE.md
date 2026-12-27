@@ -12,7 +12,7 @@ The full ~1,272-file AS3 source lives in `_decompiled/` (gitignored, generated b
 | `scripts/decompile.ps1` | Runs JPEXS to export the full AS3 source into `_decompiled/` |
 | `scripts/apply-patches.ps1` | Copies `src/` onto `_decompiled/` |
 | `scripts/build.ps1` | Compiles with `amxmlc`, packages with `adt` |
-| `tests/` | Tests that drive the **real running game** over the mod bridge, and five that only read files (`addon-classes`, `log-privacy`, `privacy-line`, `saved-parties`, `turn-order-bar`) — no framework to install, run with `node --test` from this folder. See [`docs/driving-the-client.md`](./docs/driving-the-client.md) → "The first automated test" |
+| `tests/` | Tests that drive the **real running game** over the mod bridge, and six that do not start it (`addon-classes`, `log-privacy`, `privacy-line`, `saved-parties`, `sound-addon`, `turn-order-bar`) — no framework to install, run with `node --test` from this folder. See [`docs/driving-the-client.md`](./docs/driving-the-client.md) → "The first automated test" |
 
 Key patch files (a representative subset — the full inventory is [`docs/patch-inventory.md`](./docs/patch-inventory.md)):
 

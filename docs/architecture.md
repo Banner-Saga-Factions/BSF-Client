@@ -70,7 +70,7 @@ Measured 2026-12-26 with our bundle built from `e5183d0` (BSF-Client #87). Each 
 
 ## Why the game crashes when it closes
 
-**With sound on, the packaged game crashes every time it closes**, whichever way it is closed. The player usually sees nothing: by then the game has signed out and its window is gone. The cause is in Stoic's 2013 sound add-on, not in our code, and turning the sound off (`--sound false`) avoids it.
+**With sound on, the packaged game crashed at every close we measured**: from the town, in a battle, and through the same call the Quit button makes. The original 2013 game does the same. By then the game has signed out and its own window is gone, but Windows often shows an error window ("The memory could not be read"), and the program stays behind for some seconds while Windows writes its report. The cause is in Stoic's 2013 sound add-on, not in our code, and turning the sound off (`--sound false`) avoids it.
 
 **What goes wrong.** FMOD, the sound library, plays on threads of its own (parts of a program that run side by side). Nothing tells it to stop when the game closes. The AIR runtime then removes the sound add-on (`NativeFmod.dll`) from memory, and Windows removes the FMOD libraries that only the add-on was using. Two threads can crash within a few thousandths of a second of each other, and Windows reports one of them:
 
@@ -81,14 +81,20 @@ Measured 2026-12-26 with our bundle built from `e5183d0` (BSF-Client #87). Each 
 
 **The repair keeps the add-on loaded until the program has ended.** `scripts/patch-sound-addon.ps1` makes a copy of the add-on that asks Windows to load it once more when it starts. Windows counts those requests, so the runtime's own removal no longer takes anything away. When the program ends, Windows stops all its threads first, and nothing is left playing. `build.ps1 -Target bundle -KeepSoundLoaded` packages that copy; it is off by default. See [`build-workflow.md`](./build-workflow.md) → "Windows self-contained bundle".
 
-**Measured** (BSF-Client #124, 2026-12-26; AIR 51.3.2, one Windows 11 PC, local server; a crash is counted from the exit code):
+**Measured** (BSF-Client #124, 2026-12-26 and 27; AIR 51.3.2, one Windows 11 PC, local server, no Steam). Each close was matched with the Windows Application log by process id:
 
-| How it was closed | Add-on as shipped: crashes / closes | Repaired add-on: crashes / closes |
+| How it was closed | Add-on as shipped | Repaired add-on |
 |---|---|---|
-| Window closed, in the town, no Steam | 5 / 5 | 0 / 5 |
-| Window closed, in a battle, no Steam | 5 / 5 | 0 / 5 |
-| Window closed, in the town, with Steam | 5 / 5 | 0 / 5 |
-| Window closed, in the town, sound off | 0 / 3 | not run |
+| Window closed, in the town | 5 crashes in 5 closes | 0 in 5 |
+| Window closed, in a battle | 5 in 5 | 0 in 5 |
+| The game's own quit call, in the town | 5 in 5 | 0 in 5 |
+| The original 2013 game, window closed, in the town | 4 in 4 | not tried |
+
+- **The error window** was seen at 8 of the 15 closes of our build with the shipped add-on, at none of the 4 of the original, and at none with the repair. The test looked for it but may have missed some.
+- **Time to end:** with the repair the program was gone within 2 seconds of the close. With the shipped add-on it took between 4 seconds and more than 25.
+- **With Steam on** (town, window closed): 5 crashes in 5 as shipped, 0 in 5 repaired. **With sound off:** 0 in 3 as shipped. These two were counted from the exit code, not from the Windows log.
+- The add-ons are the same files in the original and in ours. All four crashes of the original were the `fmodex.dll` one. It ran on its own 2013 AIR runtime.
+- **Which builds:** the repaired town and battle closes used a newer build of ours than the shipped ones. With one and the same build and only the add-on swapped, the exit codes gave the same answer: 10 crashes in 10 as shipped, 0 in 10 repaired. The quit row is one build throughout.
 
 **What does not work**, so nobody tries it again:
 - **Asking the add-on to shut down from our code.** `FmodSoundDriver.dispose()` does that, and nothing in the game calls it. A test build that did call it still crashed (2 of 2), because the add-on's shutdown never stops FMOD.

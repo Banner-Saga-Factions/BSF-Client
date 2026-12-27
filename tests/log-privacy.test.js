@@ -293,3 +293,93 @@ test('the mod bridge sends the helper program no session key in a web address', 
   assert.strictEqual((text.match(/"url":LogPrivacy\.scrub\(url\)/g) || []).length, 2);
   assert.doesNotMatch(text, /"url":url/);
 });
+
+// ---------------------------------------------------------------------------
+// Errors that nothing caught (#125)
+// ---------------------------------------------------------------------------
+
+/** A fresh UncaughtErrorLine: its counts are kept for the whole run of the game. */
+function loadUncaughtErrorLine() {
+  const text = source('engine/core/logging/UncaughtErrorLine.as');
+  const start = text.indexOf('{', text.indexOf('public class UncaughtErrorLine')) + 1;
+  const end = text.lastIndexOf('}', text.lastIndexOf('}') - 1);
+  const body = text
+    .slice(start, end)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(public|private) static (const|var) /g, 'var ')
+    .replace(/(public|private) static function/g, 'function')
+    .replace(/\s*:\s*(String|int|Boolean|Object)\b/g, '');
+  return new Function(`${body}\nreturn next;`)();
+}
+
+test('an error that nothing caught is logged by its kind, number and count only', () => {
+  const next = loadUncaughtErrorLine();
+  assert.strictEqual(next('TypeError', 1034), 'Nothing caught this error: TypeError #1034 (time 1)');
+  assert.strictEqual(next('TypeError', 1034), 'Nothing caught this error: TypeError #1034 (time 2)');
+  assert.strictEqual(
+    next('flash.errors::IllegalOperationError', 0),
+    'Nothing caught this error: IllegalOperationError, no number (time 1)'
+  );
+});
+
+test('an error on every frame for an hour gives ten lines', () => {
+  const next = loadUncaughtErrorLine();
+  const lines = [];
+  for (let i = 0; i < 216000; i++) {
+    const line = next('TypeError', 1009);
+    if (line !== null) lines.push(line);
+  }
+  assert.strictEqual(lines.length, 10);
+  assert.strictEqual(lines[9], 'Nothing caught this error: TypeError #1009 (time 100000)');
+});
+
+test('a second kind of error is still logged while the first one repeats', () => {
+  const next = loadUncaughtErrorLine();
+  for (let i = 0; i < 50; i++) next('TypeError', 1009);
+  assert.strictEqual(next('TypeError', 1009), null);
+  assert.strictEqual(next('TypeError', 1034), 'Nothing caught this error: TypeError #1034 (time 1)');
+  assert.strictEqual(next('ReferenceError', 1009), 'Nothing caught this error: ReferenceError #1009 (time 1)');
+});
+
+test('one run of the game logs at most 200 of these lines, and the last one says so', () => {
+  const next = loadUncaughtErrorLine();
+  const lines = [];
+  for (let number = 1; number <= 1000; number++) {
+    const line = next('Error', number);
+    if (line !== null) lines.push(line);
+  }
+  assert.strictEqual(lines.length, 200);
+  assert.strictEqual(
+    lines[199],
+    'Nothing caught this error: Error #200 (time 1). No more of these lines will be written in this run.'
+  );
+  assert.ok(!lines[198].includes('No more'));
+});
+
+test('the error watcher never reads the words of an error, and never cancels or stops one', () => {
+  const text = code('engine/core/logging/UncaughtErrorWatcher.as');
+  assert.doesNotMatch(text, /\.message|\.text\b|\.name\b|getStackTrace|toString|String\(/);
+  assert.doesNotMatch(text, /preventDefault|stopPropagation|stopImmediatePropagation/);
+  // The line is made from the kind and the number: handing over the error itself would write its words.
+  assert.deepStrictEqual(text.match(/UncaughtErrorLine\.next\([^;]*;/g), [
+    'UncaughtErrorLine.next(getQualifiedClassName(thrown),number);',
+  ]);
+  // What was thrown is only ever tested, measured or asked for its number, never joined into text.
+  assert.doesNotMatch(text, /\+\s*(thrown|param1|event)\b(?!\.errorID)|\b(thrown|event)\s*\+/);
+  // Error(x) and ErrorEvent(x) are not safe here: Error(x) makes a NEW error, whose number is 0.
+  assert.doesNotMatch(text, /[^\w.](Error|ErrorEvent)\(/);
+  // The only text it can write: the finished line, and the fixed sentence for a dead listener.
+  const written = [...text.matchAll(/\.(?:error|info|debug)\(([^;]*)\);/g)].map(match => match[1]);
+  assert.deepStrictEqual(written, ['CANNOT_WATCH', 'line']);
+});
+
+test('the game starts the error watcher as soon as it has a log, and on every file it loads', () => {
+  const main = code('GameMainAir.as');
+  const watch = main.indexOf('UncaughtErrorWatcher.start(loaderInfo.uncaughtErrorEvents,wrappers[0].logger);');
+  assert.ok(watch > main.indexOf('wrappers.push(_loc2_);'), 'not started, or started before there is a log');
+  assert.ok(watch < main.indexOf('appInfo.loadIni('), 'started later than it could be');
+  // An error in a loaded file's own listener does not reach the main file (#125).
+  const loader = code('engine/resource/loader/DisplayResourceLoader.as');
+  const file = loader.indexOf('UncaughtErrorWatcher.watchFile(loader);');
+  assert.ok(file > 0 && file < loader.indexOf('loader.loadBytes('), 'a loaded file is not watched from its start');
+});

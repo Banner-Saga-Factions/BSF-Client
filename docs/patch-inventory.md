@@ -12,11 +12,11 @@ buried in a plan.
 
 | What | Count | Notes |
 |---|---|---|
-| Patched/added `.as` overlays | **65** | The behavior + repair surface below. |
+| Patched/added `.as` overlays | **67** | The behavior + repair surface below. |
 | Embedded font glyph data | 3 `.cff` | `src/_assets/*.cff` — the outlines the three font wrappers re-embed. |
 | AIR descriptor | 1 | `META-INF/AIR/application.xml` — **outside `src/`**; declares the `extendedDesktop` profile (needed by the mod bridge's NativeProcess) and lists the platform ANEs (Adobe Native Extensions — bundled native-code plugins, e.g. Steamworks and FMOD). No `bsf://` link is needed: the Discord sign-in opens the browser and asks the server until the player is done. |
 
-**Two kinds of patch.** About a sixth of the 65 overlays change **no behavior at all** — they are
+**Two kinds of patch.** About a sixth of the 67 overlays change **no behavior at all** — they are
 faithful repairs of code the JPEXS decompiler mangled (illegal class names, lost imports, raw
 bytecode opcodes). The rest are real fork changes: signing in without Steam, offline AI, the mod
 bridge, gui compatibility, and a log that is safer to share. Each row below says which it is.
@@ -37,7 +37,7 @@ flow, and the routes it uses, are in [`wire-protocol.md`](./wire-protocol.md) �
 
 | File | What changed | Why |
 |---|---|---|
-| `src/GameMainAir.as` | The AIR entry point and top of the boot spine (see [`client-overview.md`](./client-overview.md)). | Overlaid so the boot path can wire the fork's additions, `[Inference]` from its imports (`FmodSoundDriver`/`NullSoundDriver`, `SteamworksAne`, `GameWrapper`, `GameConfig`). Its one commented patch adds the privacy line last and places it when the window changes size (BSF-Custom-Server #377). |
+| `src/GameMainAir.as` | The AIR entry point and top of the boot spine (see [`client-overview.md`](./client-overview.md)). | Overlaid so the boot path can wire the fork's additions, `[Inference]` from its imports (`FmodSoundDriver`/`NullSoundDriver`, `SteamworksAne`, `GameWrapper`, `GameConfig`). Its commented patches add the privacy line last and place it when the window changes size (BSF-Custom-Server #377), and start `UncaughtErrorWatcher` as soon as there is a log (#125). |
 | `src/game/session/states/StartState.as` | When Steam will not start, swaps in the do-nothing Steam stand-in (`NullSteamworks`, the one `--steam false` uses) and carries on, instead of the stock "Steam Error" dialog that closed the game. Notes whether the game was started with `--steam false`, which looks the same once the stand-in is in. | A player without Steam can still reach the Discord sign-in, and `--steam false` can skip the question. |
 | `src/game/session/states/PreAuthState.as` | Goes straight to Discord when Discord is already this run's way in, with `--steam false` (unless `--steam_id` is also given), or when Discord is the saved choice. Otherwise Steam proof first, as stock. Where the stock game would show "Authenticating…" and wait forever — no Steam id, or no proof — and after a proof the server refused or could not check, it shows "Couldn't sign in with Steam" with the reason and [Sign in with Discord] [Quit]. When the server could not check Steam, the buttons are [Try Steam again] [Sign in with Discord] instead: trying again cancels the old Steam proof, asks Steam for a new one and sends it (#97). The log shows each Steam proof's number and length, not the proof itself (#97), and the proof is kept out of every other log line (#95). With no Steam id, the reason names both possible causes, Steam closed or a Steam account without Factions, since the game can't tell them apart (#97). Choosing Discord saves it, except when the server could not check Steam (a passing fault) or on the `--steam_id` test route, which never reads or writes the saved choice. Kiosk mode keeps its stock ending. The question is drawn 1.75 times the size of a stock dialog. | The stock game has no username/password screen, so that wait never ended. Asking first keeps a Steam owner whose Steam is closed out of a new, empty Discord account (BSF-Custom-Server #391). |
 | `src/game/session/states/AuthState.as` | A Steam sign-in the server refuses (`401` or `400`), or could not check (`409`), goes back to PreAuthState's question at once, instead of being swallowed and sent again later — or, for a `409` in a game started from the shortcut, instead of reaching the main menu signed out with no message. Only the first refusal in a run counts. Every `409` counts (#97). Kiosk mode keeps the stock handling of a `409`. A Discord sign-in is never sent twice: when its connection fails, or on a `404` or a `5xx`, it goes to "Login Failed". Its log line no longer prints the account name (#95). | Covers "Steam is running but its proof is refused" and "the server cannot reach Steam right now". |
@@ -57,7 +57,7 @@ flow, and the routes it uses, are in [`wire-protocol.md`](./wire-protocol.md) �
 | `src/engine/mod/ModAiBrain.as` | **New file.** One switch: which brain the offline computer opponent thinks with, `dredge` (the original planner) or `search` (the same planner plus a one-move look-ahead, the default). Read by `BattleStateTurnAi` as each computer turn starts; set by the bridge's `set_ai_brain`. Since Wave 4a, one setting per side (`computer`, `player`), and the near-best pick for measuring runs: a margin (0, off, by default) and a random-number generator of its own, seeded over the bridge, separate from the game's dice. | BSF-Client #31, Wave 4 — lets the match runner compare both brains on one build. A bridge setting rather than a setting in `BattleFsmConfig`, because a second, stale copy of that class ships inside `gui\battle_initiative.swf` ([`architecture.md`](./architecture.md) → "Resource SWFs and runtime class resolution"), and because a static setting needs a rebuild to flip. |
 | `src/engine/mod/ModAiSides.as` | **New file.** One switch: whether the offline computer also plays the player's side (AI vs AI). Off by default; set by the bridge's `set_ai_sides`; read by `BattleStateNextTurn` as each turn starts and ignored in an online battle. | BSF-Client #31, Wave 4a — lets one brain play another head to head, the yardstick for later AI waves. |
 
-## Log privacy (6)
+## Log privacy (8)
 
 Players share the game's log to report bugs, so it must not hold anything that lets someone sign in as
 them or shows who they are (BSF-Client #64, #95).
@@ -66,6 +66,8 @@ them or shows who they are (BSF-Client #64, #95).
 |---|---|---|
 | `src/engine/core/logging/LogPrivacy.as` | **New file.** The rules. Removes registered secrets (session key, Steam proof, Discord hand-off key), the JSON fields `ModBridge` calls secret, chat text and player names in JSON, a session key in a web address, all but the last four digits of a Steam ID, and the Windows user name in a path. If a line can't be checked, a marker is logged in its place. | One place to read and test: `tests/log-privacy.test.js` runs this source without the game. |
 | `src/engine/core/logging/CleaningLogger.as` | **New file.** A `Logger` whose `debug`, `info` and `error` pass their text through `LogPrivacy.scrub` first. `GameWrapper` makes it. | Every line goes through here, so error dumps and lines added later are covered too. A new class rather than a patched `Logger`, because the sound add-on's own `Logger` replaces ours in the packaged game ([`architecture.md`](./architecture.md) → "The add-ons replace same-named classes too"). |
+| `src/engine/core/logging/UncaughtErrorLine.as` | **New file.** The words of the line for an error that nothing caught, and the limits on repeats. It is given only the kind of error and its number. | #125. `tests/log-privacy.test.js` runs this source without the game. |
+| `src/engine/core/logging/UncaughtErrorWatcher.as` | **New file.** Listens for errors that nothing caught, in the main file (`GameMainAir`) and in every loaded file (`DisplayResourceLoader`), and writes that line. It never reads the error's message and never cancels the event. In the packaged game it misses errors in code that runs when a picture or a screen has just finished loading. | #125. A player's log said nothing about any such error ([`architecture.md`](./architecture.md) → "Who hears an error that nothing caught"). |
 | `src/engine/session/Credentials.as` | Registers the session key as it is set. The log line keeps the user number and drops both names and the key. | The user number is how two logs of one broken battle are matched. |
 | `src/engine/session/Chat.as` | The two "received" log lines give the room, and the length or enter/exit, instead of the text and the name. A chat line the server itself wrote is still printed. | A chat line is plain text, which no general rule can recognise. |
 | `src/game/session/actions/AuthTxn.as` | Its three log lines drop the player's name and the session key. | — |
@@ -114,7 +116,7 @@ resolution" first — it explains *why* a shim reaches some crashes and not othe
 
 | File | What changed | Why |
 |---|---|---|
-| `src/engine/resource/loader/DisplayResourceLoader.as` | Routes `battle_initiative.swf` into `ApplicationDomain.currentDomain` (`:61`). | `[Inference]` BSF-Client #12 "Crash A" — makes the gui-SWF's by-name `GuiUtil` resolve to our guarded copy. Fixed the reliable crash across long offline battles. |
+| `src/engine/resource/loader/DisplayResourceLoader.as` | Routes `battle_initiative.swf` into `ApplicationDomain.currentDomain`. | `[Inference]` BSF-Client #12 "Crash A" — makes the gui-SWF's by-name `GuiUtil` resolve to our guarded copy. Fixed the reliable crash across long offline battles. Also has `UncaughtErrorWatcher` listen to each file as it is loaded (#125). |
 | `src/engine/resource/ResourceTree.as` | Decompiler-artifact repair: file-internal classes (declared after the package block) don't inherit the file's imports (`:84`). | **No behavior change** — a faithful compile fix. |
 
 ## Board, landscape & battle-move rendering — decompiler repairs (4)
@@ -184,11 +186,11 @@ routes are in [`wire-protocol.md`](./wire-protocol.md) → *Roster*.
 
 ## Count reconciliation
 
-65 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 6 (log privacy) + 2 (privacy) + 7 (saved parties) + 14 (offline AI) + 8 (gui) + 2 (resource) +
+67 `.as` overlays = 8 (sign-in/startup) + 6 (mod bridge) + 8 (log privacy) + 2 (privacy) + 7 (saved parties) + 14 (offline AI) + 8 (gui) + 2 (resource) +
 4 (board/landscape) + 4 (fonts) + 1 (audio) + 1 (saga) + 2 (view). Of these, **~11 are pure
 decompiler-artifact repairs** with no behavior change (`ResourceTree`, the four
 board/landscape repairs, the four font repairs, `NullSoundDriver`, and `TutorialTooltip`) — the honest "real
-fork behavior" surface is closer to **~54 files**.
+fork behavior" surface is closer to **~56 files**.
 
 `†` marks files that are also on the **12-stale-file list** (where the 2013 mirror is stale and the
 decompile is authoritative — see [`reference-codebases.md`](./reference-codebases.md)): `BattleBoard`,

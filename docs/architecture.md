@@ -125,11 +125,11 @@ So a resource registers a wrapper in place of each such listener (`LoadListenerG
 
 | Finished load | Is an error in its listener logged in the packaged game? |
 |---|---|
-| Pictures and screens (`MovieClipResource`, `SwfResource`, `BitmapResource`, all children of `DisplayResource`), animated pictures (`AnimClipResource`), a battle character's animations (`IsoAnimLibraryResource`) | Yes, through the wrapper, unless it had already loaded (below) |
+| Pictures and screens (`MovieClipResource`, `SwfResource`, `BitmapResource`, all children of `DisplayResource`), animated pictures (`AnimClipResource`), a battle character's animations (`IsoAnimLibraryResource`) | Yes, through the wrapper. Not always if it had already loaded (below) |
 | **Data files (`DefResource`)** | **No.** It is an add-on class, so it would need a change at each listener |
 | **Sound lists (`SoundLibraryResource`), battle effect lists (`IsoVfxLibraryResource`)** | **No**, `[Inference]` as they are built on `DefResource`. The same two overrides would cover them |
 
-**Already loaded:** `Resource.addResourceListener` then calls the listener at once, without the wrapper. An error in it goes the way of any error in the code that added it. When that code was itself a data file's listener, the error was lost (measured).
+**Already loaded:** `Resource.addResourceListener` then calls the listener at once, without the wrapper. An error in it goes the way of any error in the code that added it. In the packaged game, when that code was itself a data file's listener, the error was lost (measured).
 
 A new class that extends an add-on resource class needs the same two overrides as `DisplayResource`, or errors in its listeners are lost.
 

@@ -489,13 +489,20 @@ test('an error the guard notes is written once, also when the watcher hears it a
   fileErrorHandler({ error: failure });
   assert.strictEqual(written.length, 1);
   // Any other error is still written, even one of the same kind.
-  mainErrorHandler({ error: new TypeError('canary'), eventPhase: 2 });
-  fileErrorHandler({ error: new TypeError('canary') });
+  const others = [new TypeError('canary'), new TypeError('canary')];
+  mainErrorHandler({ error: others[0], eventPhase: 2 });
+  fileErrorHandler({ error: others[1] });
+  assert.ok(written.length === 3 && written[1] === others[0] && written[2] === others[1]);
+  // One that came up from a loaded file: fileErrorHandler writes those.
+  mainErrorHandler({ error: new TypeError('canary'), eventPhase: 3 });
   assert.strictEqual(written.length, 3);
   // A thrown text is never remembered: that would silence it for good.
   note('canary');
   note('canary');
   assert.strictEqual(written.length, 5);
+  const text = code('engine/core/logging/UncaughtErrorWatcher.as');
   // Held weakly, so that a noted error can be let go.
-  assert.match(code('engine/core/logging/UncaughtErrorWatcher.as'), /s_noted:Dictionary = new Dictionary\(true\);/);
+  assert.match(text, /s_noted:Dictionary = new Dictionary\(true\);/);
+  // An error while a line is being written must not start another line.
+  assert.match(text, /static function write\([^)]*\) : void\s*\{\s*if\(s_writing \|\| !s_logger\)\s*\{\s*return;/);
 });

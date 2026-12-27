@@ -1,6 +1,7 @@
 package engine.resource.loader
 {
    import engine.core.logging.ILogger;
+   import engine.core.logging.UncaughtErrorWatcher;
    import engine.core.util.SwfHelper;
    import flash.display.DisplayObject;
    import flash.display.Loader;
@@ -102,6 +103,8 @@ package engine.resource.loader
                   return;
                }
             }
+            // PATCH (#125): the main file does not hear an error in a loaded file's own listener.
+            UncaughtErrorWatcher.watchFile(loader);
             loader.loadBytes(_loc3_,_loc2_);
             urlResourceLoader.unload();
             urlResourceLoader = null;

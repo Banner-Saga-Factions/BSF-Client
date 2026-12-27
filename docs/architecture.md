@@ -127,11 +127,30 @@ For the full reasoning, the worked diagnosis, and the public-release backlog, se
 
 ### The add-ons replace same-named classes too
 
-The sound add-on (`air.fmod.ane.FmodContext`) and the Steam add-on (`air.steamworks.ane.SteamworksAneContext`) are 2013 files from the Steam install, and each carries its own compiled copies of some game classes. The sound add-on has 47 classes, among them `Logger`, `Log`, `ResourceManager` and `NullSoundDriver`; the Steam add-on has five. **In the packaged game the sound add-on's `Logger` replaces ours.** `[Inference]` The same holds for the other classes the add-ons carry; only `Logger` was tested. A `src/` file with one of those names still compiles and is packed, and is then never used. The debug launcher strips the add-ons, so there our copy does run. A change that works under the debug launcher can therefore be missing from every player's game.
+The sound add-on (`air.fmod.ane.FmodContext`) and the Steam add-on (`air.steamworks.ane.SteamworksAneContext`) are 2013 files from the Steam install, and each carries its own compiled copies of some game classes. The sound add-on has 47 classes, among them `Logger`, `Log`, `ResourceManager` and `NullSoundDriver`; the Steam add-on has five. **In the packaged game the sound add-on's `Logger` replaces ours.** `Resource` is replaced too (measured for #125). `[Inference]` The same holds for the other classes the add-ons carry; only those two were tested. A `src/` file with one of those names still compiles and is packed, and is then never used. The debug launcher strips the add-ons, so there our copy does run. A change that works under the debug launcher can therefore be missing from every player's game.
 
 **What to do:** put the change in a class with a new name, and have code that no add-on carries create it. `CleaningLogger`, made by `GameWrapper`, is the worked example. It may extend an add-on class: it then gets the add-on's copy as its parent in the packaged game, and ours under the debug launcher. `node --test tests/addon-classes.test.js` fails when a file in `src/` has an add-on class's name. It lists the two harmless ones, `ResourceTree` and `NullSoundDriver`, which only repair the decompile, and also fails when either is edited, because players would not get the edit.
 
 **How we know** (BSF-Client #95, 2026-12-23). A small test program with no game window, built from the same classes, was packaged with and without the add-ons on AIR 51.3.2. Without them our patched `Logger` ran. With the sound add-on the 2013 one ran, both in the first class's constructor and later. `LogPrivacy`, which no add-on carries, ran in both. A trap when repeating this: two packaged programs with the same `<id>` started at the same moment gave a false "clean" result; run them one at a time or give each its own id.
+
+### Who hears an error that nothing caught
+
+The runtime reports such an error as an `uncaughtError` event. Listening in the main file is not enough. Measured in packaged builds:
+
+| Where the error is thrown | Who hears it |
+|---|---|
+| Our listener for a frame, a timer or a `Loader`, also when it calls into a loaded file that then fails | The main file |
+| A failed download that nothing listens for (`IOErrorEvent #2032`) | The main file |
+| A loaded file's own listener, such as a timer it started, or our listener on an object from a loaded file | That file's `Loader`. The main file too, but only when the `Loader` is on the screen, and the game never puts it there |
+| **Our listener for a picture or a screen that has just finished loading** (the game's `Resource` classes) | **Nobody we can listen to, when the sound add-on is present.** Without the add-on, the main file |
+
+So `UncaughtErrorWatcher` listens in the main file (`GameMainAir`) and on every `Loader` (`DisplayResourceLoader`, the only class in the game that makes one). The main file's listener ignores events that came up from a loaded file, so one error never gives two lines.
+
+**The last row is a gap in what the log shows.** Much of the code that builds a screen runs in such a listener, and so did the `#1034` that hid the turn order bar (#51). `[Inference]` The add-on's own copy of `Resource` is the cause, and the error goes to the add-on's file. We found no way to listen there. The exact rule is not known: an error on a plain `Resource` made by hand did reach the main file.
+
+A trap when reading the number: `Error(x)` does not treat `x` as an error, as `Sprite(x)` would for a sprite. It makes a **new** error, whose number is 0. Write `(x as Error).errorID`.
+
+**How we know** (BSF-Client #125, 2026-12-26). Small packaged programs with no game window, on AIR 51.3.2, threw errors from these places, with and without the sound add-on. Who heard each one was written down without the add-on; with it, some runs show only that one line was logged. Our own frame listener was tested in the packaged game only. The last row was also seen in the packaged game: a test copy that threw the `#1034` again logged nothing for it. A `try` around `dispatchEvent` does not catch what a listener throws.
 
 ### Adding to a resource SWF's panel without editing it
 

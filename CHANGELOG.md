@@ -22,6 +22,19 @@ stays loaded until the game has ended. This is an option of the build, and it is
 now also works when started from Git Bash. New test: `tests/sound-addon.test.js`. `docs/architecture.md` →
 "Why the game crashes when it closes". #124.
 
+### The game's log now mentions many errors that nothing caught
+
+When something failed and no part of the game was ready for it, the log said nothing, so a player's log could
+look clean after a fault. Now it gets one line with the kind of error, its number and how often it has
+happened. It leaves out the error's own message, which could hold a name. An error that keeps coming back is
+written only now and then, so it can't fill the log. The game itself plays as before.
+
+At least one kind is still missing from the log: an error in the code that runs when a picture or a screen has just
+finished loading.
+
+*Technical:* new `UncaughtErrorLine.as` and `UncaughtErrorWatcher.as`, started from `GameMainAir.as` and, for
+each loaded file, `DisplayResourceLoader.as`. New tests in `tests/log-privacy.test.js`. #125.
+
 ### The turn order bar shows in battles against another player
 
 The row of unit portraits at the bottom of the battle screen was missing in our battles against another

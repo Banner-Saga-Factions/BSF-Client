@@ -127,8 +127,8 @@ but the `I` prefix is misleading — they are **concrete abstract base classes**
 shared completion plumbing lives in the base: `emitCompleteCallback` (`:52`) is the single `Function` call every
 loader makes to hand its result back to the `Resource`.
 
-**The fork's one edit lives here.** Which application domain a SWF loads into is decided at
-`DisplayResourceLoader.as:73`: normally each SWF gets a fresh, isolated domain (`null`), but our patch routes
+**The fork's one edit to how files load is here.** Which application domain a SWF loads into is decided in
+`DisplayResourceLoader.as`: normally each SWF gets a fresh, isolated domain (`null`), but our patch routes
 `battle_initiative.swf` into `ApplicationDomain.currentDomain` so its by-name references resolve to the app's
 patched classes. The reasoning (and the `[Inference]` comment right above that line) is catalogued in
 [`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (2)".
@@ -165,8 +165,8 @@ The same machinery serves three shapes of request. Following each once shows how
 
 ## Where our fork touches this
 
-The loader is almost entirely Stoic's original code; our footprint is deliberately tiny. The one edit is the
-domain reroute at `DisplayResourceLoader.as:73` (above) — plus the closely related resource/scene handling
+The loader is almost entirely Stoic's original code; our footprint is deliberately tiny. The one edit to how
+files load is the domain reroute in `DisplayResourceLoader.as` (above) — plus the closely related resource/scene handling
 catalogued in [`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (2)". Everything else in
 this pipeline runs unmodified, which is why understanding it here — rather than through the patches — is the
 right mental model.

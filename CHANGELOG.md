@@ -11,6 +11,15 @@ been removed. Get the current setup file from
 
 ## [Unreleased]
 
+### Our version has its own name and icon
+
+The shortcuts, the installer, the line in "Apps & features" and the window title now say "Factions (The Banner Saga Community Version)",
+so it is easier to tell apart from the Steam copy. The shortcuts, "Apps & features" and the setup file
+show a new icon: two fighters from the game's own art. Updating removes the two shortcuts with the old name.
+
+*Technical:* new `installer/bsf-community.ico`; `installer/bsf-factions.iss`, `scripts/build-installer.ps1`,
+the window title in `META-INF/AIR/application.xml`. New test: `tests/installer-name.test.js`. #136.
+
 ### The game reaches the community server without its shortcut
 
 Started from its own file instead of the Start-menu shortcut, the installed game went to an old address that no

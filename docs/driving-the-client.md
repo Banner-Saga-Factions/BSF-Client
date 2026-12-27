@@ -814,6 +814,8 @@ sent anything, so the test session waits out its ninety seconds and closes the g
 that, start the game with `scripts/run-adl.ps1` and use the skill's `window.ps1`, `screenshot.ps1` and
 `input.ps1` directly. Measured 2026-11-08.
 
+**While the PC is locked, clicks are refused and pictures come out white.** The game itself still runs, and so does the bridge (seen on 2026-12-27, #139).
+
 **A dialog keeps the size it had when it opened, so one that appears at launch is photographed small.**
 The debug launcher opens the game at about 518×422, and enlarging the window afterwards with
 `window.ps1` does not resize a dialog already on screen. Compare sizes only between dialogs opened

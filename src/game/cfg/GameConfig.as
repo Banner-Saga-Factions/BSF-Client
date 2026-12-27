@@ -51,6 +51,7 @@ package game.cfg
    import engine.sound.config.FmodSoundSystem;
    import engine.sound.config.ISoundSystem;
    import engine.steamworks.ISteamworks;
+   import flash.display.DisplayObject;
    import flash.events.Event;
    import flash.events.EventDispatcher;
    import flash.events.TimerEvent;
@@ -800,6 +801,12 @@ package game.cfg
             return;
          }
          checkReady();
+      }
+      
+      // PATCH (#139): true while a dialog is on screen. The layer hides itself when it has none.
+      public function get dialogIsOpen() : Boolean
+      {
+         return dialogLayer && (dialogLayer as DisplayObject).visible;
       }
       
       public function get logger() : ILogger

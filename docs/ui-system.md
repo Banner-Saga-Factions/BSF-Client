@@ -93,6 +93,8 @@ roster panel, chat, and icons. They are a deliberate mix of roots:
 | Chat | `game/gui/GuiChat.as:14` | `GuiBase` |
 | Icon (portrait / ability art) | `game/gui/GuiIcon.as:12` | `Sprite` (lightweight, code-built) |
 
+**One dialog at a time.** `createDialog()` takes away the dialog that is open, without calling its callback (`DialogLayer`). So code that opens a dialog late, such as when an answer arrives, should ask `GameConfig.dialogIsOpen` first. Without that, an answer about updates replaced "Disconnected", and the player was left in a town that no longer worked (seen in the running game, #139).
+
 **How big a dialog is drawn.** Each time a `GuiDialog` opens, it sizes itself to the window as it is at that moment (against a design 1536 pixels tall), and it keeps that size when the window changes later. Its font and text box are fixed in the art, which this build can't change. To draw one larger, scale the whole dialog right after it opens: the dialog layer centres it, so it grows evenly. `DiscordSignIn.enlarge` draws the sign-in dialogs at 1.75 times stock (#96); every other dialog is stock size. Why a dialog looks small in a test screenshot: [`driving-the-client.md`](./driving-the-client.md#getting-a-conversation-with-a-game-you-started) → "A dialog keeps the size it had when it opened".
 
 The pervasive **`IGui*` interface indirection** (`IGuiContext`, `IGuiDialog`, `IGuiGreatHall`, …) is what makes
@@ -178,7 +180,7 @@ ships *inside* that SWF. Registrations are all in `GamePageManagerAdapter.as:90�
 | Login | `PreAuthState` | `LoginPage` | *(built by its own loader — no single page clip)* |
 | Start / title | `StartState` | `StartPage` | `start.swf/assets.start` (`StartPage.as:34`) |
 | Main menu | `MainMenuState` | `MainMenuPage` | `main_menu.swf/assets.main_menu` (`MainMenuPage.as:19`) |
-| Town | `TownState` | `TownPage` | `strand_options.swf/gui.strand.options` (`TownPage.as:89`). Our patched `TownPage` adds a fifth button, "Signin", to this panel (see [`patch-inventory.md`](./patch-inventory.md)). |
+| Town | `TownState` | `TownPage` | `strand_options.swf/gui.strand.options` (`TownPage.handleStart`). Our patched `TownPage` adds two buttons, "Signin" and "Updates", to this panel's four (see [`patch-inventory.md`](./patch-inventory.md)). |
 | Great Hall | `GreatHallState` | `GreatHallPage` | `great_hall.swf/assets.greathall` (`GreatHallPage.as:33`) |
 | Mead House | `MeadHouseState` | `MeadHousePage` | `mead_house.swf/assets.mead_house` (`MeadHousePage.as:32`) |
 | Hall of Valor | `HallOfValorState` | `HallOfValorPage` | `hall_of_valor.swf/assets.hall_of_valor` (`HallOfValorPage.as:44`) |

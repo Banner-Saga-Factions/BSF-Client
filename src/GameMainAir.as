@@ -38,7 +38,10 @@ package
    import game.cfg.CommunityServer;
    import game.cfg.GameConfig;
    import game.cfg.GameEnumInit;
+   import game.cfg.SetupVersion;
+   import game.cfg.UpdateCheck;
    import game.gui.PrivacyLine;
+   import game.gui.UpdateNotice;
    import game.view.GameWrapper;
    import lib.engine.util.air.AirAppInfo;
    import starling.core.Starling;
@@ -106,6 +109,11 @@ package
       
       // PATCH (#377): the privacy policy's address, above every page.
       private var privacyLine:PrivacyLine;
+      
+      // PATCH (#139): the box that says a newer version is out, and the question behind it.
+      private var updateNotice:UpdateNotice;
+      
+      private var updateCheck:UpdateCheck;
       
       private var softwareMouse:Boolean = false;
       
@@ -214,8 +222,8 @@ package
                {
                   _loc2_.setSize(width,height);
                }
-               // PATCH (#377): placed below; this branch would stretch it over the whole window.
-               else if(_loc1_ != privacyLine)
+               // PATCH (#377, #139): placed below; this branch would stretch them over the whole window.
+               else if(_loc1_ != privacyLine && _loc1_ != updateNotice)
                {
                   _loc1_.width = width;
                   _loc1_.height = height;
@@ -227,6 +235,11 @@ package
          if(privacyLine)
          {
             privacyLine.place(width,height);
+         }
+         // PATCH (#139): after the line, because the box stands on it.
+         if(updateNotice)
+         {
+            updateNotice.place(width,height);
          }
       }
       
@@ -795,10 +808,26 @@ package
                }
             });
          }
-         // PATCH (#377): added last, so it is above the pages and the SERVER bar. Every launch shows it.
+         // PATCH (#377): added after the pages and the SERVER bar, so it is above them. Every launch shows it.
          privacyLine = new PrivacyLine(wrappers[0].config);
          privacyLine.place(this.width,this.height);
          addChild(privacyLine);
+         // PATCH (#139): nothing waits for the answer, so loading and signing in go on as before.
+         updateCheck = new UpdateCheck(wrappers[0].config,newestVersionHandler);
+         updateCheck.start();
+      }
+      
+      // PATCH (#139)
+      private function newestVersionHandler(version:String) : void
+      {
+         updateCheck = null;
+         if(!version || !SetupVersion.isNewer(version,SetupVersion.NUMBER))
+         {
+            return;
+         }
+         updateNotice = new UpdateNotice(wrappers[0].config,privacyLine,version);
+         updateNotice.place(this.width,this.height);
+         addChild(updateNotice);
       }
       
       private function parseParties(param1:String) : Vector.<Vector.<String>>

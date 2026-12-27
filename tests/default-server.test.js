@@ -106,7 +106,7 @@ test('options that name no server mean this PC', () => {
     /^\s*if\(!gameServerUrl\)\s*\{\s*if\(runMode != RunMode\.DEVELOPER\)\s*\{\s*gameServerUrl = CommunityServer\.THIS_PC;/
   );
   const users = sources().filter(name => /CommunityServer\.(ADDRESS|launchOptions)/.test(code(name)));
-  assert.deepStrictEqual(users.sort(), ['GameMainAir.as', 'game/gui/PrivacyLine.as'], 'nothing else may reach for the live address');
+  assert.deepStrictEqual(users.sort(), ['GameMainAir.as', 'game/cfg/UpdateCheck.as', 'game/gui/PrivacyLine.as'], 'nothing else may reach for the live address');
 });
 
 test('the test starts always name a server, and by default this PC', () => {

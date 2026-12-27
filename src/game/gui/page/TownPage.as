@@ -10,24 +10,37 @@ package game.gui.page
    import flash.events.Event;
    import flash.geom.Rectangle;
    import game.cfg.GameConfig;
+   import game.cfg.SetupVersion;
+   import game.cfg.UpdateCheck;
    import game.gui.ButtonWithIndex;
+   import game.gui.IGuiDialog;
    import game.gui.IGuiStrandOptions;
    import game.gui.IGuiStrandOptionsListener;
    import game.session.states.DiscordSignIn;
 
    // BSF patch (BSF-Client #96, Wave 2): adds a "Signin: Steam / Discord" button to the town
    // options panel (the hammer icon, or Esc). Clicking it switches the saved way to sign in, which
-   // the game uses from the next launch. The panel's own code lives in the game-art file
-   // gui/strand_options.swf, which our patches cannot change, so the button is added from here
+   // the game uses from the next launch. BSF-Client #139 adds an "Updates" button, which asks the
+   // server whether a newer version is out. The panel's own code lives in the game-art file
+   // gui/strand_options.swf, which our patches cannot change, so the buttons are added from here
    // (docs/architecture.md, "Adding to a resource SWF's panel without editing it"). Everything else is the shipped original.
    public class TownPage extends ScenePage implements IGuiStrandOptionsListener
    {
 
-      /** The five text buttons are drawn at this size, so that they fit the space the four stock
-       *  buttons use (the panel's frame and divider are one fixed drawing). */
-      private static const SIGNIN_LAYOUT_SCALE:Number = 0.85;
+      /** The text buttons are drawn at this size, five or six of them, so that they fit the space the
+       *  four stock buttons use (the panel's frame and divider are one fixed drawing). */
+      private static const FIVE_BUTTON_SCALE:Number = 0.85;
+
+      private static const SIX_BUTTON_SCALE:Number = 0.7;
+
+      private static const UPDATE:String = "Update";
+
+      private static const LATER:String = "Later";
 
       private var signInButton:ButtonWithIndex;
+
+      /** Set only while the server is being asked. */
+      private var updateCheck:UpdateCheck;
 
       private var chatHelper:GlobalChatHelper;
       
@@ -73,6 +86,11 @@ package game.gui.page
       
       override public function cleanup() : void
       {
+         if(updateCheck)
+         {
+            updateCheck.cancel();
+            updateCheck = null;
+         }
          super.cleanup();
          config.keybinder.unbind(cmd_town_escape);
          if(chatHelper)
@@ -135,32 +153,26 @@ package game.gui.page
             config.context.locale.translateDisplayObjects(LocaleCategory.GUI,_options.movieClip);
             try
             {
-               addSignInButton();
+               addOptionButtons();
             }
             catch(e:Error)
             {
                // A panel that doesn't look as expected must not cost the player the town.
-               config.logger.error("TownPage could not add the sign-in button: " + e.message);
+               config.logger.error("TownPage could not add its buttons: " + e.message);
             }
             this.addChild(_options.movieClip);
          }
       }
 
-      /** Adds the "Signin" button above Quit, as a new copy of the panel's own button art. */
-      private function addSignInButton() : void
+      /** Adds "Signin" and "Updates" above Quit. */
+      private function addOptionButtons() : void
       {
-         // Sign-in ignores the saved choice in kiosk mode and on a --steam_id or --steam false
-         // launch (PreAuthState).
-         if(config.runMode.autologin || config.options.overrideSteamId || DiscordSignIn.steamTurnedOff)
-         {
-            return;
-         }
          // Read through the panel's own field, not by name: init hides the menu and takes it off
          // the panel's display list (GuiUtil.updateDisplayList), so a lookup by name finds nothing.
          var menu:MovieClip = Object(_options.movieClip).option_menu as MovieClip;
          if(!menu)
          {
-            config.logger.error("TownPage: no option_menu in the options panel; no sign-in button");
+            config.logger.error("TownPage: no option_menu in the options panel; no added buttons");
             return;
          }
          var resume:ButtonWithIndex = menu.getChildByName("button$resume") as ButtonWithIndex;
@@ -169,26 +181,39 @@ package game.gui.page
          var quit:ButtonWithIndex = menu.getChildByName("button$quit") as ButtonWithIndex;
          if(!resume || !news || !fullscreen || !quit)
          {
-            config.logger.error("TownPage: a stock options button is missing; no sign-in button");
+            config.logger.error("TownPage: a stock options button is missing; no added buttons");
             return;
          }
+         var buttons:Array = [resume,news,fullscreen];
+         // Sign-in ignores the saved choice in kiosk mode and on a --steam_id or --steam false
+         // launch (PreAuthState).
+         if(!config.runMode.autologin && !config.options.overrideSteamId && !DiscordSignIn.steamTurnedOff)
+         {
+            signInButton = copyButton(menu,news,quit,"signin_button",onSignInClicked);
+            updateSignInLabel();
+            buttons.push(signInButton);
+         }
+         var updatesButton:ButtonWithIndex = copyButton(menu,news,quit,"updates_button",onUpdatesClicked);
+         updatesButton.buttonText = "Updates";
+         buttons.push(updatesButton);
+         buttons.push(quit);
+         layOutOptionButtons(menu,buttons);
+      }
+
+      /** Puts a new copy of the panel's own button art above Quit. */
+      private function copyButton(menu:MovieClip, model:ButtonWithIndex, quit:ButtonWithIndex, buttonName:String, clicked:Function) : ButtonWithIndex
+      {
          // Resume, News, Fullscreen and Quit are all one exported design in strand_options.swf
          // (gui.battle.option.button), so making a new one of News's own class gives the same art.
-         var buttonClass:Class = Object(news).constructor as Class;
-         signInButton = new buttonClass() as ButtonWithIndex;
-         if(!signInButton)
-         {
-            config.logger.error("TownPage: the copied button is not a game button; no sign-in button");
-            return;
-         }
+         var buttonClass:Class = Object(model).constructor as Class;
+         var button:ButtonWithIndex = new buttonClass() as ButtonWithIndex;
          // No "$" in the name, so the game's translator leaves the label alone.
-         signInButton.name = "signin_button";
-         signInButton.context = config.gameGuiContext;
-         signInButton.scaleTextToFit = true;
-         signInButton.setDownFunction(onSignInClicked);
-         updateSignInLabel();
-         menu.addChildAt(signInButton,menu.getChildIndex(quit));
-         layOutOptionButtons(menu,[resume,news,fullscreen,signInButton,quit]);
+         button.name = buttonName;
+         button.context = config.gameGuiContext;
+         button.scaleTextToFit = true;
+         button.setDownFunction(clicked);
+         menu.addChildAt(button,menu.getChildIndex(quit));
+         return button;
       }
 
       /** Spreads the buttons evenly, smaller, between the top of the first stock button and the
@@ -200,7 +225,8 @@ package game.gui.page
          var last:Rectangle = (buttons[buttons.length - 1] as DisplayObject).getBounds(menu);
          var top:Number = first.top;
          var centreX:Number = last.left + last.width / 2;
-         var scaledHeight:Number = last.height * SIGNIN_LAYOUT_SCALE;
+         var scale:Number = buttons.length > 5 ? SIX_BUTTON_SCALE : FIVE_BUTTON_SCALE;
+         var scaledHeight:Number = last.height * scale;
          var pitch:Number = (last.bottom - top - scaledHeight) / (buttons.length - 1);
          var i:int = 0;
          var button:DisplayObject = null;
@@ -208,7 +234,7 @@ package game.gui.page
          for(i = 0; i < buttons.length; i++)
          {
             button = buttons[i] as DisplayObject;
-            button.scaleX = button.scaleY = SIGNIN_LAYOUT_SCALE;
+            button.scaleX = button.scaleY = scale;
             drawn = button.getBounds(menu);
             button.x += centreX - (drawn.left + drawn.width / 2);
             button.y += top + i * pitch - drawn.top;
@@ -229,6 +255,48 @@ package game.gui.page
          DiscordSignIn.saveRoute(config,toDiscord ? DiscordSignIn.ROUTE_DISCORD : DiscordSignIn.ROUTE_STEAM,config.logger);
          updateSignInLabel();
          config.gameGuiContext.createDialog().openDialog("Sign in changed","From the next launch, the game signs in with " + (toDiscord ? "Discord" : "Steam") + ". Steam and Discord are separate accounts.","OK");
+      }
+
+      private function onUpdatesClicked(param1:ButtonWithIndex) : void
+      {
+         if(!updateCheck)
+         {
+            updateCheck = new UpdateCheck(config,updateCheckHandler);
+            updateCheck.start();
+         }
+      }
+
+      private function updateCheckHandler(version:String) : void
+      {
+         updateCheck = null;
+         // The game shows one dialog at a time: a new one takes the place of "Disconnected", whose OK
+         // is the way back to signing in.
+         if(config.dialogIsOpen)
+         {
+            config.logger.info("TownPage: the answer about updates is not shown, because a dialog is open");
+            return;
+         }
+         var dialog:IGuiDialog = config.gameGuiContext.createDialog();
+         if(!version)
+         {
+            dialog.openDialog("Updates","Couldn\'t check for updates just now. Please try again later.","OK");
+         }
+         else if(SetupVersion.isNewer(version,SetupVersion.NUMBER))
+         {
+            dialog.openTwoBtnDialog("Updates","Version " + version + " is out. You have " + SetupVersion.NUMBER + ".\nClose the game before you install it.",UPDATE,LATER,updateDialogHandler);
+         }
+         else
+         {
+            dialog.openDialog("Updates","You have the newest version, " + SetupVersion.NUMBER + ".","OK");
+         }
+      }
+
+      private function updateDialogHandler(button:String) : void
+      {
+         if(button == UPDATE && !UpdateCheck.openDownloadPage(config.logger))
+         {
+            config.gameGuiContext.createDialog().openDialog("Updates",UpdateCheck.NO_BROWSER,"OK");
+         }
       }
 
       public function guiOptionsSetMusic(param1:Boolean) : void

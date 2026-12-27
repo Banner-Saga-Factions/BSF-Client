@@ -13,16 +13,17 @@
 # game file, which leaves an older bundle out of date):
 #   $env:AIR_HOME="C:\AirSDK\AIRSDK_51.3.2"; .\scripts\build.ps1 -Target bundle
 #   .\scripts\build-installer.ps1
-#   .\scripts\build-installer.ps1 -Version 1.11.0 -LaunchArgs "--steam true --server https://example.org/" -PrivacyUrl https://example.org/privacy
+#   .\scripts\build-installer.ps1 -LaunchArgs "--steam true --server https://example.org/" -PrivacyUrl https://example.org/privacy
+#
+# The version is not an option here. It is NUMBER in src/game/cfg/SetupVersion.as, and build.ps1
+# writes it beside the bundle, so the setup file and the game inside it always agree (#139).
 #
 # Prerequisites:
 #   - Inno Setup 6.3 or later: winget install JRSoftware.InnoSetup (free for non-commercial use)
 #   - _build\bundle\win32 from build.ps1 -Target bundle
 
+[CmdletBinding(PositionalBinding = $false)]   # an option it does not know is refused, not ignored
 param(
-    # The installer's own version. It must be above the original game's 1.10.51, so it is never
-    # mistaken for Stoic's release, and each published setup should carry a higher one.
-    [string]$Version    = "1.11.0",
     # The options the Start-menu shortcut passes to the game. The default is for local testing.
     [string]$LaunchArgs = "--steam true --server http://localhost:8082/",
     # Shown to the player before installing. Licence section 6.4 also wants the address shown
@@ -37,6 +38,7 @@ param(
 $RepoRoot  = Split-Path $PSScriptRoot
 $BuildDir  = Join-Path $RepoRoot "_build"
 $BundleDir = Join-Path $BuildDir "bundle\win32"
+$VersionFile = Join-Path $BuildDir "bundle\setup-version.txt"
 $StageDir  = Join-Path $BuildDir "installer-stage"
 $InfoFile  = Join-Path $BuildDir "installer-info.txt"
 $OutDir    = Join-Path $BuildDir "installer"
@@ -44,11 +46,16 @@ $IssFile   = Join-Path $RepoRoot "installer\bsf-factions.iss"
 $GameRoot  = Split-Path $GamePath
 
 # -- Checks ------------------------------------------------------------------------------------
-if ($Version -notmatch '^\d+\.\d+\.\d+$') {
-    Write-Error "-Version must look like 1.11.0 (three numbers)."; exit 1
+if (-not (Test-Path $VersionFile)) {
+    Write-Error "No version at '$VersionFile'. Run: .\scripts\build.ps1 -Target bundle"; exit 1
 }
+$Version = [IO.File]::ReadAllText($VersionFile).Trim()
+if ($Version -notmatch '^\d+\.\d+\.\d+$') {
+    Write-Error "'$VersionFile' does not hold three numbers. Run: .\scripts\build.ps1 -Target bundle"; exit 1
+}
+# Above the original game's, so it is never mistaken for Stoic's release.
 if ([version]$Version -le [version]"1.10.51") {
-    Write-Error "-Version $Version is not above the original game's 1.10.51."; exit 1
+    Write-Error "Version $Version is not above the original game's 1.10.51. Raise NUMBER in SetupVersion.as."; exit 1
 }
 
 if (-not $IsccPath) {

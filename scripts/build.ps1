@@ -82,6 +82,19 @@ if (-not (Test-Path $SrcRoot)) {
 
 New-Item -ItemType Directory -Path $BuildDir -Force | Out-Null
 
+# The setup file's version, read from the source being compiled, so the two cannot disagree. A bundle
+# gets it in a file beside it, and build-installer.ps1 takes it from there (#139).
+$VersionSource = Join-Path $SrcRoot "game\cfg\SetupVersion.as"
+$BundleVersion = Join-Path $BuildDir "bundle\setup-version.txt"
+if (-not (Test-Path $VersionSource) -or
+    (Get-Content -Raw $VersionSource) -notmatch '(?m)^\s*public static const NUMBER:String = "(\d{1,4}\.\d{1,4}\.\d{1,4})";') {
+    Write-Error "No version found in '$VersionSource'. Run apply-patches.ps1 first."
+    exit 1
+}
+$SetupVersion = $Matches[1]
+# An old number must not outlive the build it came from.
+if ($Target -eq "bundle" -and (Test-Path $BundleVersion)) { Remove-Item $BundleVersion -ErrorAction Stop }
+
 # ── Compile ──────────────────────────────────────────────────────────────────
 Write-Host "Compiling ($Target) ..."
 # -swf-version=20 stamps the output as SWF v20. NOTE: the game's 2013 captive AIR runtime still
@@ -95,7 +108,7 @@ Write-Host "Compiling ($Target) ..."
     "$SrcRoot\GameMainAir.as"
 
 if ($LASTEXITCODE -ne 0) { Write-Error "amxmlc failed."; exit 1 }
-Write-Host "Compiled: $SwfOut"
+Write-Host "Compiled: $SwfOut (setup version $SetupVersion)"
 
 # ── Package (opt-in) ───────────────────────────────────────────────────────────
 if (-not $Package) {
@@ -152,4 +165,6 @@ elseif ($Target -eq "ios") {
 }
 
 if ($LASTEXITCODE -ne 0) { Write-Error "adt packaging failed."; exit 1 }
+# Beside win32\, not inside it: everything inside is installed.
+if ($Target -eq "bundle") { [IO.File]::WriteAllText($BundleVersion, $SetupVersion) }
 Write-Host "Done. Output: $out"

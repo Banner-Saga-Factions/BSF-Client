@@ -45,37 +45,38 @@ $workRoot = Join-Path ([IO.Path]::GetTempPath()) "build-anes-$([guid]::NewGuid()
 $tar = Join-Path $env:SystemRoot "System32\tar.exe"
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 
-foreach ($ext in Get-ChildItem $extRoot -Directory) {
-    $id   = $ext.Name
-    $work = Join-Path $workRoot $id
-    if (Test-Path $work) { Remove-Item $work -Recurse -Force }
-    New-Item -ItemType Directory -Path $work -Force | Out-Null
+try {
+    foreach ($ext in Get-ChildItem $extRoot -Directory) {
+        $id   = $ext.Name
+        $work = Join-Path $workRoot $id
+        New-Item -ItemType Directory -Path $work -Force | Out-Null
 
-    # The .swc is just a zip of these two files. tar.exe ships with Windows 10 and later.
-    Push-Location $ext.FullName
-    try {
-        & $tar -a -c -f (Join-Path $work "library.zip") catalog.xml library.swf
-        if ($LASTEXITCODE -ne 0) { throw "zipping the library for $id failed" }
-    } finally { Pop-Location }
-    $swc = Join-Path $work "library.swc"
-    Move-Item (Join-Path $work "library.zip") $swc
+        # The .swc is just a zip of these two files. tar.exe ships with Windows 10 and later.
+        Push-Location $ext.FullName
+        try {
+            & $tar -a -c -f (Join-Path $work "library.zip") catalog.xml library.swf
+            if ($LASTEXITCODE -ne 0) { throw "zipping the library for $id failed" }
+        } finally { Pop-Location }
+        $swc = Join-Path $work "library.swc"
+        Move-Item (Join-Path $work "library.zip") $swc
 
-    $ane  = Join-Path $OutDir "$id.ane"
-    $desc = Join-Path $ext.FullName "META-INF\ANE\extension.xml"
-    $dlls = Join-Path $ext.FullName "META-INF\ANE\Windows-x86"
-    if ($KeepSoundLoaded -and $id -eq "air.fmod.ane.FmodContext") {
-        $changed = Join-Path $work "Windows-x86"
-        Copy-Item $dlls $changed -Recurse
-        $copy = Join-Path $changed "NativeFmod.dll"
-        Remove-Item $copy -Force
-        & (Join-Path $PSScriptRoot "patch-sound-addon.ps1") -InPath (Join-Path $dlls "NativeFmod.dll") -OutPath $copy
-        if ($LASTEXITCODE -ne 0) { Write-Error "Could not make the changed sound add-on."; exit 1 }
-        $dlls = $changed
+        $ane  = Join-Path $OutDir "$id.ane"
+        $desc = Join-Path $ext.FullName "META-INF\ANE\extension.xml"
+        $dlls = Join-Path $ext.FullName "META-INF\ANE\Windows-x86"
+        if ($KeepSoundLoaded -and $id -eq "air.fmod.ane.FmodContext") {
+            $changed = Join-Path $work "Windows-x86"
+            Copy-Item $dlls $changed -Recurse
+            $copy = Join-Path $changed "NativeFmod.dll"
+            Remove-Item $copy -Force
+            & (Join-Path $PSScriptRoot "patch-sound-addon.ps1") -InPath (Join-Path $dlls "NativeFmod.dll") -OutPath $copy
+            if ($LASTEXITCODE -ne 0) { Write-Error "Could not make the changed sound add-on."; exit 1 }
+            $dlls = $changed
+        }
+        if (Test-Path $ane) { Remove-Item $ane -Force }
+        & $adt -package -target ane $ane $desc -swc $swc -platform Windows-x86 -C $dlls .
+        if ($LASTEXITCODE -ne 0) { Write-Error "adt could not build $id.ane"; exit 1 }
+        Write-Host "Built $ane" -ForegroundColor Green
     }
-    if (Test-Path $ane) { Remove-Item $ane -Force }
-    & $adt -package -target ane $ane $desc -swc $swc -platform Windows-x86 -C $dlls .
-    if ($LASTEXITCODE -ne 0) { Write-Error "adt could not build $id.ane"; exit 1 }
-    Write-Host "Built $ane" -ForegroundColor Green
+} finally {
+    if (Test-Path -LiteralPath $workRoot) { Remove-Item -LiteralPath $workRoot -Recurse -Force }
 }
-
-Remove-Item $workRoot -Recurse -Force

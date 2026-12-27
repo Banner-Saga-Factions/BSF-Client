@@ -13,15 +13,15 @@ been removed. The current download is on the
 
 ### A game build that does not crash when it closes
 
-With sound on, the game crashes when it is closed, and so does the original 2013 game. It has already signed out
-by then, but Windows often shows an error window. The cause is in the 2013 sound add-on: Windows removes the
-sound library while it is still playing. The build script can now package a copy of the add-on that stays loaded
-until the game has ended. In 15 test closes with that copy the game did not crash; with the shipped one it
-crashed in all 15. This is an option of the build, and it is off unless asked for.
+With sound on, the game crashes when it is closed. The original 2013 game did too, at all 4 closes we tried. The
+game has already signed out by then, but Windows often shows an error window. The cause is in the 2013 sound
+add-on: Windows removes the sound library while it is still playing. The build script can now package a copy of
+the add-on that stays loaded until the game has ended. In 15 test closes with that copy the game did not crash;
+with the shipped one it crashed in all 15. This is an option of the build, and it is off unless asked for.
 
 *Technical:* new `scripts/patch-sound-addon.ps1`; `build.ps1 -Target bundle -KeepSoundLoaded`; `build-anes.ps1`
-now also works when started from Git Bash, and `build.ps1` refuses a mistyped option. New test: `tests/sound-addon.test.js`. `docs/architecture.md` →
-"Why the game crashes when it closes". #124.
+now also works when started from Git Bash, and `build.ps1` refuses a mistyped option. New test:
+`tests/sound-addon.test.js`. `docs/architecture.md` → "Why the game crashes when it closes". #124.
 
 ### The game's log now mentions many errors that nothing caught
 

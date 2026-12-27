@@ -38,7 +38,8 @@ function tempFolder(t) {
 function powershell(args, env = {}) {
   const run = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
   assert.ifError(run.error);
-  return { code: run.status, text: run.stdout + run.stderr };
+  // PowerShell breaks long error lines, sometimes in the middle of a phrase.
+  return { code: run.status, text: (run.stdout + run.stderr).replace(/\s+/g, ' ') };
 }
 
 const patch = (...args) => powershell(['-File', path.join(SCRIPTS, 'patch-sound-addon.ps1'), ...args]);

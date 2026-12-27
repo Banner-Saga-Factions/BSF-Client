@@ -590,8 +590,8 @@ code we compile, and our launcher now drives it (§1). Beyond that, our build di
 rather than the shipped 2013 one) and, under `adl`, in the missing extensions: no sound, no Steam. The
 packaged bundle (§1) has both.
 
-So: **run the bridge and screen work against our build.** The long-run direction is unchanged — our build is where this is
-heading — but the handover is not done, and writing it down as done would have cost somebody a day.
+So: **run the bridge and screen work against our build.** The long-run direction is unchanged — our build is where
+this is heading.
 
 ### What the bridge can do today
 

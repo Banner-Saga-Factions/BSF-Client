@@ -397,7 +397,8 @@ package game.gui.page
       //
       // battle.swf and battle_initiative.swf each carry their own copy of the class GuiInitiative.
       // GuiBattleHud.initiative can refuse the bar, in one of two ways: without a word (release
-      // 1.12.0), or by throwing #1034, which never reaches the log (measured 2026-12-26).
+      // 1.12.0), or by throwing #1034, which does not reach the log by itself (measured
+      // 2026-12-26).
       // GuiBattleHud is inside battle.swf, where this build cannot patch it, so when it did not add
       // the bar we add it to the same screen.
       private function showInitiative() : void

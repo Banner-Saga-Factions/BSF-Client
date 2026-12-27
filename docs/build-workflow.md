@@ -188,9 +188,7 @@ The measured write-up of both faults, and what to check when a launch still fail
 `bsf-server/docs/Development.md` → *Two-Player Local Test* ([local](../../bsf-server/docs/Development.md#two-player-local-test-same-machine) |
 [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/Development.md#two-player-local-test-same-machine)). The client-side bugs behind them are [BSF-Client#49](https://github.com/Banner-Saga-Factions/BSF-Client/issues/49) (the
 sound bank) and [BSF-Client#50](https://github.com/Banner-Saga-Factions/BSF-Client/issues/50) (the versus screen); both need the game rebuilt to fix
-properly, which is why they are worked around from outside it. **Our rebuilt client has a two-player
-fault of its own, unrelated to these two** — [BSF-Client#51](https://github.com/Banner-Saga-Factions/BSF-Client/issues/51), and
-[`driving-the-client.md`](./driving-the-client.md) §1.
+properly, which is why they are worked around from outside it.
 
 *Technical.* View 0 is constructed with `FmodSoundDriver` (`GameMainAir.as:167`); ordinals 1 and up
 are constructed with `NullSoundDriver` in the `else` branch of `initWrapper` (`:256`). `--sound false`

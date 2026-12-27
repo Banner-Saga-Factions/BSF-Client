@@ -18,11 +18,14 @@ look clean after a fault. Now it gets one line with the kind of error, its numbe
 happened. It leaves out the error's own message, which could hold a name. An error that keeps coming back is
 written only now and then, so it can't fill the log. The game itself plays as before.
 
-At least one kind is still missing from the log: an error in the code that runs when a picture or a screen has just
-finished loading.
+That includes an error in the code that runs when a picture, a screen or a battle animation has just finished
+loading, such as the one that hid the turn order bar. At least one kind is still missing: the same for a data
+file or a list of sounds.
 
 *Technical:* new `UncaughtErrorLine.as` and `UncaughtErrorWatcher.as`, started from `GameMainAir.as` and, for
-each loaded file, `DisplayResourceLoader.as`. New tests in `tests/log-privacy.test.js`. #125.
+each loaded file, `DisplayResourceLoader.as`. New `LoadListenerGuard.as` wraps the listeners for a finished load
+in `DisplayResource.as`, `AnimClipResource.as` and `IsoAnimLibraryResource.as`. New tests in
+`tests/log-privacy.test.js`. #125.
 
 ### The turn order bar shows in battles against another player
 

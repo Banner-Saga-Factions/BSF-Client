@@ -131,7 +131,7 @@ loader makes to hand its result back to the `Resource`.
 `DisplayResourceLoader.as`: normally each SWF gets a fresh, isolated domain (`null`), but our patch routes
 `battle_initiative.swf` into `ApplicationDomain.currentDomain` so its by-name references resolve to the app's
 patched classes. The reasoning (and the `[Inference]` comment right above that line) is catalogued in
-[`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (2)".
+[`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (5)".
 
 ## Object pooling
 
@@ -167,8 +167,9 @@ The same machinery serves three shapes of request. Following each once shows how
 
 The loader is almost entirely Stoic's original code; our footprint is deliberately tiny. The one edit to how
 files load is the domain reroute in `DisplayResourceLoader.as` (above) — plus the closely related resource/scene handling
-catalogued in [`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (2)". Everything else in
-this pipeline runs unmodified, which is why understanding it here — rather than through the patches — is the
+catalogued in [`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (5)". Listeners for a finished
+picture, screen or battle animation are also wrapped, so that an error in one reaches the log (#125). Everything
+else in this pipeline runs unmodified, which is why understanding it here — rather than through the patches — is the
 right mental model.
 
 ## Related reading

@@ -114,15 +114,26 @@ The runtime reports such an error as an `uncaughtError` event. Listening in the 
 | Our listener for a frame, a timer or a `Loader`, also when it calls into a loaded file that then fails | The main file |
 | A failed download that nothing listens for (`IOErrorEvent #2032`) | The main file |
 | A loaded file's own listener, such as a timer it started, or our listener on an object from a loaded file | That file's `Loader`. The main file too, but only when the `Loader` is on the screen, and the game never puts it there |
-| **Our listener for a picture or a screen that has just finished loading** (the game's `Resource` classes) | **Nobody we can listen to, when the sound add-on is present.** Without the add-on, the main file |
+| **Our listener on a finished load** (a picture, a screen, a data file: the game's `Resource` classes) | **Nobody we can listen to, when the sound add-on is present.** Without the add-on, the main file |
+| Our listener on a `ResourceGroup` (several loads together), or on an object of ours that passes a finished load on (`DefWranglerWrangler`) | The main file |
 
-So `UncaughtErrorWatcher` listens in the main file (`GameMainAir`) and on every `Loader` (`DisplayResourceLoader`, the only class in the game that makes one). The main file's listener ignores events that came up from a loaded file, so one error never gives two lines.
+So `UncaughtErrorWatcher` listens in the main file (`GameMainAir`) and on every `Loader` (`DisplayResourceLoader`, the only class in the game that makes one). The main file's listener ignores events that came up from a loaded file, so such an error does not give two lines.
 
-**The last row is a gap in what the log shows.** Much of the code that builds a screen runs in such a listener, and so did the `#1034` that hid the turn order bar (#51). `[Inference]` The add-on's own copy of `Resource` is the cause, and the error goes to the add-on's file. We found no way to listen there. The exact rule is not known: an error on a plain `Resource` made by hand did reach the main file.
+**Listeners on a finished load need a different way.** Much of the code that builds a screen runs in one, and so did the `#1034` that hid the turn order bar (#51). `[Inference]` What counts is whose code made the resource: `ResourceManager` makes nearly all of them, and in the packaged game that is the add-on's copy. A plain `Resource` made by our own code is heard. We found no way to listen in the add-on's file.
+
+So a resource registers a wrapper in place of each such listener (`LoadListenerGuard`). The wrapper hands the error to `UncaughtErrorWatcher.note` and throws the same error again. The watcher remembers it, so there is still one line where the main file hears it too.
+
+| Finished load | Is an error in its listener logged in the packaged game? |
+|---|---|
+| Pictures and screens (`MovieClipResource`, `SwfResource`, `BitmapResource`, all children of `DisplayResource`), animated pictures (`AnimClipResource`), a battle character's animations (`IsoAnimLibraryResource`) | Yes, through the wrapper |
+| **Data files (`DefResource`)** | **No.** It is an add-on class, so it would need a change at each listener |
+| **Sound lists (`SoundLibraryResource`), battle effect lists (`IsoVfxLibraryResource`)** | **No**, `[Inference]` as they are built on `DefResource`. The same two overrides would cover them |
+
+A new class that extends an add-on resource class needs the same two overrides as `DisplayResource`, or errors in its listeners are lost.
 
 A trap when reading the number: `Error(x)` does not treat `x` as an error, as `Sprite(x)` would for a sprite. It makes a **new** error, whose number is 0. Write `(x as Error).errorID`.
 
-**How we know** (BSF-Client #125, 2026-12-26). Small packaged programs with no game window, on AIR 51.3.2, threw errors from these places, with and without the sound add-on. Who heard each one was written down without the add-on; with it, some runs show only that one line was logged. Our own frame listener was tested in the packaged game only. The last row was also seen in the packaged game: a test copy that threw the `#1034` again logged nothing for it. A `try` around `dispatchEvent` does not catch what a listener throws.
+**How we know** (BSF-Client #125, 2026-12-26). Small packaged programs with no game window, on AIR 51.3.2, threw errors from these places, with and without the sound add-on. Who heard each one was written down without the add-on; with it, some runs show only that one line was logged. Our own frame listener was tested in the packaged game only. That a finished load is not heard was also seen in the packaged game: a test copy that threw the `#1034` again logged nothing for it. A `try` around `dispatchEvent` does not catch what a listener throws. The rows on finished loads and groups, and the wrapper, were measured the same way on 2026-12-27, with a different error number for each case. In the packaged game, a test copy threw one error each in the listeners for a town picture, the town options panel, a battle tile and a character's animations: four lines with the wrapper, none without it.
 
 ### Adding to a resource SWF's panel without editing it
 

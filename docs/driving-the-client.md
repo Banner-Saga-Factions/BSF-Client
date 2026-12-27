@@ -176,10 +176,11 @@ quietly share the first id and log in as each other.
 > each side's **Ready** needed one or two clicks: look for "Hold", which means the click was taken.
 >
 > **A clean log does not prove that nothing failed.** The `#1034` above was thrown inside a listener for a
-> finished load, and in a packaged build no log line mentioned it. Our build now writes a line for many
-> errors that nothing caught, but **still not for that kind** (§5). To find one, wrap the suspect call in a
-> `try`/`catch` that logs, in a test copy only. Then look at the screen too: release 1.12.0 logged
-> `GuiInitiative.init` in battles where the bar was missing.
+> finished load, and in a packaged build no log line mentioned it. Our build now writes a line for that
+> kind when what loaded is a picture, a screen or a battle animation, but **still not for a data file or a
+> sound list** (§5). The line does not say where: to find the place, wrap the suspect call in a `try`/`catch`
+> that logs, in a test copy only. Then look at the screen too: release 1.12.0 logged `GuiInitiative.init` in
+> battles where the bar was missing.
 
 That is the single most useful fact here for two-player testing: **one screenshot captures both
 players at once**, so there is no window to hunt for, nothing to alt-tab between, and no chance of the
@@ -461,9 +462,9 @@ that pair has been seen; the frame number and the lines just before it help to p
   200 lines in one run. Two faults with the same kind and number share one count.
 - **It does not say where.** To find the place, wrap the suspect call in a `try`/`catch` that logs, in a test
   copy only. Put it inside the listener: a `try` around `dispatchEvent` does not catch what a listener throws.
-- **Not covered in the packaged game:** an error in code that runs because a picture or a screen has just
-  finished loading. An error before the log exists, at the very start,
-  is not covered either.
+- **Not covered in the packaged game:** an error in code that runs because a data file or a sound list has just
+  finished loading. Pictures, screens and battle animations are covered. An error before the log exists, at the
+  very start, is not covered either.
 - In a two-player window the line is always in player one's log, whoever's error it was.
 
 The rules are in `src/engine/core/logging/UncaughtErrorLine.as`. How the error reaches it:

@@ -383,3 +383,92 @@ test('the game starts the error watcher as soon as it has a log, and on every fi
   const file = loader.indexOf('UncaughtErrorWatcher.watchFile(loader);');
   assert.ok(file > 0 && file < loader.indexOf('loader.loadBytes('), 'a loaded file is not watched from its start');
 });
+
+// Listeners for a finished load (#125). In the packaged game nobody hears an error in one of these.
+
+/** A fresh LoadListenerGuard, and the list of errors it has passed to UncaughtErrorWatcher.note. */
+function loadListenerGuard() {
+  const text = code('engine/core/logging/LoadListenerGuard.as');
+  const start = text.indexOf('{', text.indexOf('public class LoadListenerGuard')) + 1;
+  const end = text.lastIndexOf('}', text.lastIndexOf('}') - 1);
+  const body = text
+    .slice(start, end)
+    .replace(/(public|private) (static )?var /g, 'var ')
+    .replace(/(public|private) (static )?function/g, 'function')
+    .replace(/\s*:\s*(String|int|Boolean|Array|Function|Event|void|\*)(?=[\s,;)=])/g, '');
+  const noted = [];
+  const watcher = { note: thrown => noted.push(thrown) };
+  const guard = new Function('UncaughtErrorWatcher', `${body}\nreturn { adding, removing };`)(watcher);
+  return { ...guard, noted };
+}
+
+test('an error in a finished-load listener is noted once and thrown again unchanged', () => {
+  const { adding, noted } = loadListenerGuard();
+  const failure = new TypeError('canary');
+  const event = {};
+  const seen = [];
+  const wrapped = adding('complete', e => { seen.push(e); throw failure; }, false, false);
+  assert.throws(() => wrapped(event), thrown => thrown === failure);
+  assert.deepStrictEqual(noted, [failure]);
+  assert.strictEqual(seen[0], event);
+  const quiet = adding('complete', e => seen.push(e), false, false);
+  quiet(event);
+  assert.strictEqual(seen.length, 2);
+  assert.strictEqual(noted.length, 1);
+});
+
+test('a wrapped finished-load listener can be removed, and adding it twice gives one wrapper', () => {
+  const { adding, removing } = loadListenerGuard();
+  const first = () => {};
+  const second = () => {};
+  const wrapped = adding('complete', first, false, false);
+  const other = adding('complete', second, false, false);
+  assert.notStrictEqual(wrapped, first);
+  assert.notStrictEqual(wrapped, other);
+  assert.strictEqual(adding('complete', first, false, false), wrapped);
+  assert.strictEqual(removing('complete', first, false), wrapped);
+  assert.strictEqual(removing('complete', second, false), other);
+  // Let go once removed: a picture shared by many battles must not keep every old listener alive.
+  assert.strictEqual(removing('complete', first, false), first);
+});
+
+test('the guard leaves every other kind of listener alone', () => {
+  const { adding, removing } = loadListenerGuard();
+  const listener = () => {};
+  assert.strictEqual(adding('unload', listener, false, false), listener);
+  assert.strictEqual(adding('complete', listener, true, false), listener);
+  assert.strictEqual(adding('complete', listener, false, true), listener);
+  assert.strictEqual(adding('complete', null, false, false), null);
+  const wrapped = adding('complete', listener, false, false);
+  // Removing one of another kind must not forget the wrapped one.
+  assert.strictEqual(removing('unload', listener, false), listener);
+  assert.strictEqual(removing('complete', listener, true), listener);
+  assert.strictEqual(removing('complete', listener, false), wrapped);
+});
+
+test('pictures, screens and battle animations send their finished-load listeners through the guard', () => {
+  for (const file of [
+    'engine/resource/DisplayResource.as',
+    'engine/resource/AnimClipResource.as',
+    'engine/battle/def/IsoAnimLibraryResource.as',
+  ]) {
+    const text = code(file);
+    assert.match(text, /private var \w+:LoadListenerGuard = new LoadListenerGuard\(\);/, file);
+    assert.match(text, /override public function addEventListener\([^)]*\) : void\s*\{\s*super\.addEventListener\(param1,\w+\.adding\(param1,param2,param3,param5\),param3,param4,param5\);\s*\}/, file);
+    assert.match(text, /override public function removeEventListener\([^)]*\) : void\s*\{\s*super\.removeEventListener\(param1,\w+\.removing\(param1,param2,param3\),param3\);\s*\}/, file);
+  }
+});
+
+test('an error the guard has noted is not written a second time when the watcher also hears it', () => {
+  const text = code('engine/core/logging/UncaughtErrorWatcher.as');
+  const body = name => {
+    const at = text.search(new RegExp(`static function ${name}\\(`));
+    assert.ok(at > 0, `UncaughtErrorWatcher no longer has ${name}`);
+    return text.slice(at, text.indexOf('static function', at + 20));
+  };
+  assert.match(body('note'), /if\(alreadyNoted\(param1\)\)\s*\{\s*return;/);
+  assert.match(body('write'), /if\(s_writing \|\| !s_logger\)/);
+  for (const handler of ['mainErrorHandler', 'fileErrorHandler']) {
+    assert.match(body(handler), /!alreadyNoted\(param1\.error\)/, handler);
+  }
+});

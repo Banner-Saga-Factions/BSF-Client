@@ -178,8 +178,9 @@ quietly share the first id and log in as each other.
 >
 > **A clean log does not prove that nothing failed.** The `#1034` above was thrown inside a listener for a
 > finished load, and in a packaged build no log line mentioned it. To find such an error, wrap the suspect
-> call in a `try`/`catch` that logs, in a test copy only. Then look at the screen: "the bar was set up" was
-> in the log of every battle where the bar was missing.
+> call in a `try`/`catch` that logs, in a test copy only. Then look at the screen too: release
+> 1.12.0 logged `GuiInitiative.init` in battles where the bar was missing.
+
 That is the single most useful fact here for two-player testing: **one screenshot captures both
 players at once**, so there is no window to hunt for, nothing to alt-tab between, and no chance of the
 two captures being a second apart. With `--versus_start` the two halves also queue on their own and

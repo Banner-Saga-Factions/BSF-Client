@@ -79,9 +79,9 @@ package engine.resource.loader
             // names it lacks -- so the SWF's own stale GuiUtil wins again. Loading INTO currentDomain
             // works precisely because duplicate definitions are discarded in favour of the app's.
             //
-            // The cost of that choice is the versus-path #1034 (see Plan-Issue-12 3.5b): the initiative
-            // symbol still arrives as a class the app-side GuiBattleHud's concrete-typed field will not
-            // accept. Fix that in GuiBattleHud (app code, ours to patch), NOT by changing the domain.
+            // The cost of that choice: in a battle against another player, GuiBattleHud refuses the
+            // initiative symbol (see Plan-Issue-12 3.5b). GuiBattleHud runs from battle.swf, so src/
+            // cannot patch it. BattleHudPageLoadHelper.showInitiative adds the bar instead.
             _loc5_ = url.indexOf("battle_initiative.swf") != -1 ? ApplicationDomain.currentDomain : null;
             _loc4_ = null;
             _loc2_ = new LoaderContext(false,_loc5_,_loc4_);

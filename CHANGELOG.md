@@ -11,6 +11,14 @@ been removed. The current download is on the
 
 ## [Unreleased]
 
+### The turn order bar shows in battles against another player
+
+The row of unit portraits at the bottom of the battle screen was missing in every battle against another
+player in our installer, version 1.12.0. It showed only against the computer. Now it shows in both.
+
+*Technical:* `BattleHudPageLoadHelper.showInitiative` adds the bar when the battle screen inside `battle.swf`
+refuses it. New overlay `BattleHudPage.as`; `InfoBarHelper.as` no longer asks the battle screen for the bar.
+New test: `tests/turn-order-bar.test.js`. Part of #51.
 ### Notes on why the game can crash after a few battles
 
 The game keeps the art of every battle until it closes. In our tests our rebuilt game, limited to

@@ -170,7 +170,16 @@ quietly share the first id and log in as each other.
 > five started a battle. "My ready message has not come back" is therefore true of every healthy run
 > too, if you look soon enough. What marks the real fault is the other side never being seen as
 > ready *throughout*.
-
+>
+> **Measured again 2026-12-26, on a packaged build with the turn order bar fix: the battle starts.**
+> In three launches out of three, both halves were matched, set up their units and reached the first
+> turn, with the bar showing on both sides. No battle was played to its end this way. In these runs
+> each side's **Ready** needed one or two clicks: look for "Hold", which means the click was taken.
+>
+> **A clean log does not prove that nothing failed.** The `#1034` above was thrown inside a listener for a
+> finished load, and in a packaged build no log line mentioned it. To find such an error, wrap the suspect
+> call in a `try`/`catch` that logs, in a test copy only. Then look at the screen: "the bar was set up" was
+> in the log of every battle where the bar was missing.
 That is the single most useful fact here for two-player testing: **one screenshot captures both
 players at once**, so there is no window to hunt for, nothing to alt-tab between, and no chance of the
 two captures being a second apart. With `--versus_start` the two halves also queue on their own and

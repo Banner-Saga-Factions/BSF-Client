@@ -3,6 +3,7 @@ package game.gui.page
    import engine.battle.board.model.IBattleEntity;
    import engine.resource.MovieClipResource;
    import engine.resource.event.ResourceLoadedEvent;
+   import flash.display.DisplayObject;
    import flash.display.DisplayObjectContainer;
    import flash.display.MovieClip;
    import flash.events.Event;
@@ -388,7 +389,49 @@ package game.gui.page
             battleHudPage.addChild(_guihud.movieClip);
             _guihud.movieClip.cacheAsBitmap = true;
             _guihud.init(config.gameGuiContext,battleHudPage,battleHudPage);
-            _guihud.initiative = initiative;
+            showInitiative();
+         }
+      }
+      
+      // BSF-Client #51: shows the turn order bar, the row of unit portraits at the bottom.
+      //
+      // battle.swf and battle_initiative.swf each carry their own copy of the class GuiInitiative.
+      // In a battle against another player GuiBattleHud.initiative refuses the bar, in one of two ways
+      // that depend on load order: without a word (release 1.12.0), or by throwing #1034, which never
+      // reaches the log (measured 2026-12-26). Offline battles load both files before the battle
+      // screen is created, and it accepts the bar. GuiBattleHud is inside battle.swf, where this build
+      // cannot patch it, so when it did not add the bar we add it to the same screen. Add it before
+      // _initiative.init, which remembers its parent and uses it later to hide and show the bar.
+      private function showInitiative() : void
+      {
+         if(!_guihud || !_initiative)
+         {
+            return;
+         }
+         try
+         {
+            _guihud.initiative = _initiative;
+         }
+         catch(e:TypeError)
+         {
+            config.logger.info("BattleHudPageLoadHelper: battle screen refused the turn order bar, adding it here: " + e);
+         }
+         var bar:DisplayObject = _initiative as DisplayObject;
+         if(bar && bar.parent != _guihud.movieClip)
+         {
+            _guihud.movieClip.addChild(bar);
+            placeInitiative();
+         }
+      }
+      
+      // The bar hangs from the bottom left corner, as GuiBattleHud.resizeHandler places it.
+      public function placeInitiative() : void
+      {
+         var bar:DisplayObject = _initiative as DisplayObject;
+         if(bar)
+         {
+            bar.x = 0;
+            bar.y = battleHudPage.height;
          }
       }
       
@@ -397,10 +440,7 @@ package game.gui.page
          if(rinitiative.ok)
          {
             _initiative = rinitiative.movieClip as IGuiInitiative;
-            if(_guihud)
-            {
-               _guihud.initiative = initiative;
-            }
+            showInitiative();
             _initiative.init(config.gameGuiContext,battleHudPage,rinitiative.swfResource.displayLoader);
             checkInitiativeEntities();
          }

@@ -82,20 +82,18 @@ if (-not (Test-Path $SrcRoot)) {
 
 New-Item -ItemType Directory -Path $BuildDir -Force | Out-Null
 
-# The setup file's version, read from the source being compiled, so the two cannot disagree. It is
-# written beside the results below, and build-installer.ps1 takes it from the bundle's (#139).
+# The setup file's version, read from the source being compiled, so the two cannot disagree. A bundle
+# gets it in a file beside it, and build-installer.ps1 takes it from there (#139).
 $VersionSource = Join-Path $SrcRoot "game\cfg\SetupVersion.as"
-$VersionOut    = Join-Path $BuildDir "setup-version.txt"
 $BundleVersion = Join-Path $BuildDir "bundle\setup-version.txt"
 if (-not (Test-Path $VersionSource) -or
-    (Get-Content -Raw $VersionSource) -notmatch 'NUMBER:String = "(\d{1,4}\.\d{1,4}\.\d{1,4})";') {
+    (Get-Content -Raw $VersionSource) -notmatch '(?m)^\s*public static const NUMBER:String = "(\d{1,4}\.\d{1,4}\.\d{1,4})";') {
     Write-Error "No version found in '$VersionSource'. Run apply-patches.ps1 first."
     exit 1
 }
 $SetupVersion = $Matches[1]
 # An old number must not outlive the build it came from.
-if (Test-Path $VersionOut) { Remove-Item $VersionOut }
-if ($Target -eq "bundle" -and (Test-Path $BundleVersion)) { Remove-Item $BundleVersion }
+if ($Target -eq "bundle" -and (Test-Path $BundleVersion)) { Remove-Item $BundleVersion -ErrorAction Stop }
 
 # ── Compile ──────────────────────────────────────────────────────────────────
 Write-Host "Compiling ($Target) ..."
@@ -110,7 +108,6 @@ Write-Host "Compiling ($Target) ..."
     "$SrcRoot\GameMainAir.as"
 
 if ($LASTEXITCODE -ne 0) { Write-Error "amxmlc failed."; exit 1 }
-[IO.File]::WriteAllText($VersionOut, $SetupVersion)
 Write-Host "Compiled: $SwfOut (setup version $SetupVersion)"
 
 # ── Package (opt-in) ───────────────────────────────────────────────────────────

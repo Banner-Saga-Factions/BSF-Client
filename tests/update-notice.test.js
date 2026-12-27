@@ -58,6 +58,74 @@ function setupVersion() {
   return new Function(plain)();
 }
 
+/**
+ * Runs the real UpdateCheck.as, with stand-ins for the parts of the AIR runtime it uses. AS3 finds a
+ * class's own names without "this", so the whole class runs inside "with (self)".
+ */
+function updateCheck({ options = {}, gameServerUrl = 'http://server/', load = () => {} } = {}) {
+  const seen = { log: [], answers: [], requests: [], closed: 0 };
+  const emitter = () => {
+    const heard = {};
+    return {
+      addEventListener: (type, handler) => { heard[type] = handler; },
+      fire(type, event = {}) {
+        assert.ok(heard[type], `nothing listens for ${type}`);
+        heard[type]({ type, ...event });
+      },
+    };
+  };
+  const runtime = {
+    CommunityServer: { ADDRESS: 'https://live/' },
+    SetupVersion: setupVersion(),
+    HTTPStatusEvent: { HTTP_STATUS: 'status' },
+    ProgressEvent: { PROGRESS: 'progress' },
+    Event: { COMPLETE: 'complete' },
+    IOErrorEvent: { IO_ERROR: 'ioError' },
+    SecurityErrorEvent: { SECURITY_ERROR: 'securityError' },
+    TimerEvent: { TIMER_COMPLETE: 'time' },
+    URLRequest: function (url) { this.url = url; },
+    URLLoader: function () {
+      seen.loader = Object.assign(this, emitter(), {
+        load(request) { seen.requests.push(request); load(); },
+        close() { seen.closed++; },
+      });
+    },
+    Timer: function (delay, count) {
+      seen.timer = Object.assign(this, emitter(), { delay, count, start() { this.running = true; }, stop() { this.running = false; } });
+    },
+  };
+  const fields = {};
+  const body = code('game/cfg/UpdateCheck.as')
+    .replace(/^package [^\n]*\n\{/, '')
+    .replace(/^\s*import [^\n]*$/gm, '')
+    .replace(/public class UpdateCheck\s*\{/, '')
+    .replace(/\}\s*\}\s*$/, '')
+    .replace(/super\(\);/, '')
+    .replace(/(?:public|private) (?:static )?(?:var|const) (\w+):\w+(?: = ([^;]+))?;/g, (_, name, value) => {
+      fields[name] = null;
+      return value ? `${name} = ${value};` : '';
+    })
+    .replace(/(?:public|private) (?:static )?function/g, 'function')
+    .replace(/ as String\b/g, '')
+    .replace(/(\w|\)) ?: ?(?:String|Boolean|int|void|Function|GameConfig|ILogger|Error|URLRequest|\w*Event)\b/g, '$1');
+  const self = { ...runtime, ...fields };
+  const make = new Function('self', `with (self) { ${body}\nreturn { UpdateCheck, start, cancel }; }`);
+  const check = make(self);
+  const logger = { info: line => seen.log.push(line), error: line => seen.log.push(line) };
+  check.UpdateCheck.call(self, { logger, options, gameServerUrl }, version => seen.answers.push(version));
+  return { ...check, seen };
+}
+
+/** One question, answered with this status and text. */
+function answered(status, data) {
+  const { start, seen } = updateCheck();
+  start();
+  seen.loader.fire('status', { status });
+  seen.loader.data = data;
+  seen.loader.fire('complete');
+  return seen;
+}
+
 test('three numbers are a version, also with a line break at the end', () => {
   const { clean } = setupVersion();
   assert.strictEqual(clean('1.14.0'), '1.14.0');
@@ -122,6 +190,66 @@ test('the question carries nothing about the player', () => {
   ]);
 });
 
+test('the question that is sent has an address and five switches, and nothing else', () => {
+  const { start, seen } = updateCheck();
+  start();
+  assert.deepStrictEqual(seen.requests.map(request => ({ ...request })), [{
+    url: 'http://server/download/version', followRedirects: false, manageCookies: false, useCache: false,
+    cacheResponse: false, authenticate: false, userAgent: 'BSF-Client',
+  }]);
+});
+
+test('a version comes back only from a good answer', () => {
+  assert.deepStrictEqual(answered(200, '1.15.0\n').answers, ['1.15.0']);
+  for (const [status, data] of [[404, '1.15.0'], [302, '1.15.0'], [0, '1.15.0'], [200, ''], [200, '<b>hello</b>']]) {
+    const seen = answered(status, data);
+    assert.deepStrictEqual(seen.answers, [null], `${status} ${data}`);
+    assert.doesNotMatch(seen.log.join('\n'), /1\.15\.0|hello/, 'the log must not repeat what was refused');
+  }
+});
+
+test('the callback runs once, however the question ends', () => {
+  const ends = {
+    'an endless answer': seen => seen.loader.fire('progress', { bytesLoaded: 65 }),
+    'no connection': seen => seen.loader.fire('ioError'),
+    'a refused connection': seen => seen.loader.fire('securityError'),
+    'ten seconds': seen => seen.timer.fire('time'),
+  };
+  for (const [name, end] of Object.entries(ends)) {
+    const { start, seen } = updateCheck();
+    start();
+    assert.ok(seen.timer.running && seen.timer.delay === 10000 && seen.timer.count === 1, 'the time limit must run');
+    seen.loader.fire('progress', { bytesLoaded: 64 });
+    assert.deepStrictEqual(seen.answers, [], `${name}: a short answer is not cut off`);
+    end(seen);
+    assert.deepStrictEqual([seen.answers, seen.closed, seen.timer.running], [[null], 1, false], name);
+    seen.loader.fire('status', { status: 200 });
+    seen.loader.data = '1.15.0';
+    seen.loader.fire('complete');
+    seen.loader.fire('ioError');
+    assert.deepStrictEqual(seen.answers, [null], `${name}: what comes later is ignored`);
+  }
+});
+
+test('without a server nothing is asked, and a question that cannot be sent is no answer', () => {
+  for (const setup of [{ options: { alwaysOffline: true } }, { gameServerUrl: null }]) {
+    const { start, seen } = updateCheck(setup);
+    start();
+    assert.deepStrictEqual([seen.requests, seen.answers], [[], [null]]);
+  }
+  const { start, seen } = updateCheck({ load: () => { throw new Error('no'); } });
+  start();
+  assert.deepStrictEqual(seen.answers, [null]);
+});
+
+test('a cancelled question never calls back', () => {
+  const { start, cancel, seen } = updateCheck();
+  start();
+  cancel();
+  seen.loader.fire('ioError');
+  assert.deepStrictEqual([seen.answers, seen.closed], [[], 1]);
+});
+
 test('the log gets a version only after it was checked', () => {
   const check = code('game/cfg/UpdateCheck.as');
   assert.deepStrictEqual(check.match(/[^\n]*loader\.data[^\n]*/g).map(line => line.trim()), [
@@ -138,11 +266,23 @@ test('the check starts last, and only a newer version shows the box', () => {
   assert.match(setup, /updateCheck = new UpdateCheck\([^;]*;\s*updateCheck\.start\(\);\s*$/);
   const answer = functionBody(game, 'private function newestVersionHandler(');
   assert.match(answer, /if\(!version \|\| !SetupVersion\.isNewer\(version,SetupVersion\.NUMBER\)\)\s*\{\s*return;/);
+  assert.match(answer, /addChild\(updateNotice\);\s*$/);
 });
 
-test('the box shows only in the town', () => {
-  const layOut = functionBody(code('game/gui/UpdateNotice.as'), 'private function layOut()');
-  assert.match(layOut, /visible = config\.fsm && config\.fsm\.current is TownState;/);
+test('the box shows only in the town, and asks again in every frame', () => {
+  const notice = code('game/gui/UpdateNotice.as');
+  assert.deepStrictEqual(notice.match(/\bvisible = [^;]*;/g), ['visible = showsTown();']);
+  assert.match(functionBody(notice, 'private function layOut()'), /visible = showsTown\(\);/);
+  assert.match(functionBody(notice, 'private function enterFrameHandler('), /^\s*layOut\(\);\s*$/);
+  assert.match(functionBody(notice, 'public function UpdateNotice('), /addEventListener\(Event\.ENTER_FRAME,enterFrameHandler\);/);
+  const showsTown = functionBody(notice, 'private function showsTown()');
+  assert.match(showsTown, /!\(config\.fsm\.current is TownState\) \|\| !config\.pageManager \|\| config\.pageManager\.loading\)\s*\{\s*return false;/);
+  assert.match(showsTown, /return page && !page\.overlay;/, 'the marketplace opens over the town');
+});
+
+test('a late answer leaves an open dialog alone', () => {
+  const handler = functionBody(code('game/gui/page/TownPage.as'), 'private function updateCheckHandler(');
+  assert.match(handler, /^\s*updateCheck = null;\s*if\(config\.dialogIsOpen\)\s*\{[^}]*return;\s*\}/, 'before anything is opened');
 });
 
 test('a window that changes size places the box, and never stretches it', () => {
@@ -167,6 +307,11 @@ test('the setup script has no version of its own, and refuses one', () => {
 test('the build writes the version beside the bundle, where the setup script reads it', () => {
   const build = script('build.ps1');
   assert.ok(build.includes('Join-Path $SrcRoot "game\\cfg\\SetupVersion.as"'), 'it must read the source it compiles');
-  assert.ok(build.includes('Join-Path $BuildDir "bundle\\setup-version.txt"'));
+  assert.ok(build.includes('$BundleVersion = Join-Path $BuildDir "bundle\\setup-version.txt"'));
+  const steps = [
+    'Remove-Item $BundleVersion -ErrorAction Stop', '& $amxmlc', 'Write-Error "adt packaging failed."; exit 1',
+    '[IO.File]::WriteAllText($BundleVersion, $SetupVersion)',
+  ].map(step => build.indexOf(step));
+  assert.ok(steps.every((at, i) => at > (steps[i - 1] ?? 0)), `an old number must go first, and a new one come last: ${steps}`);
   assert.ok(script('build-installer.ps1').includes('Join-Path $BuildDir "bundle\\setup-version.txt"'));
 });

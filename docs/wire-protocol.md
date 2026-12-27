@@ -215,9 +215,9 @@ The key is kept out of the game's log (both requests mark their replies as handl
 
 ## The newest version (BSF-only, outside `/services`)
 
-`GET /download/version` asks which version of our setup file is the newest (BSF-Client #139). `game/cfg/UpdateCheck.as` sends it once at each launch, before signing in, and each time the player presses "Updates" in the town options panel. It goes to the server the game was started with, and not at all with `--offline`.
+`GET /download/version` asks which version of our setup file is the newest (BSF-Client #139). `game/cfg/UpdateCheck.as` sends it once at each launch, before signing in, and each time the player presses "Updates" in the town options panel. It goes to the server the game was started with, and not at all with `--offline` or when the game has no server address.
 
-- **The answer** is plain text: three numbers with dots, or an empty text when no setup file is out. Anything else, an error, more than 64 bytes, or ten seconds without an answer counts as "no answer". At launch a newer version brings up a box in the town, and no answer shows nothing; "Updates" says it could not check. Nothing waits for it, and a failure is not sent again.
+- **The answer** is plain text: three numbers with dots. Anything else, the empty text the server sends when no setup file is out, an error, more than 64 bytes, or ten seconds without an answer counts as "no answer". At launch a newer version brings up a box in the town, and no answer shows nothing; "Updates" says it could not check. Nothing waits for it, and a failure is not sent again.
 - **What is sent** says nothing about the player or their version. The program name is fixed as `BSF-Client`, and no cookies go with it. The AIR runtime adds headers that are the same for everyone with the same build: `Referer` (`app:/app.game.air.swf`), `Accept`, `Accept-Encoding`, `x-flash-version` (the runtime's version) and `x-air-appid` (a fingerprint of the game's fixed ID, not of the player or the PC). Like any request, it shows the server an IP address.
 - **The page that opens** is `CommunityServer.ADDRESS` + `download`, fixed in the game. The answer cannot change it.
 

@@ -24,6 +24,8 @@ package game.cfg
       // Fixed in the game: nothing the server says decides which page opens.
       public static const DOWNLOAD_PAGE:String = CommunityServer.ADDRESS + "download";
 
+      public static const NO_BROWSER:String = "Couldn\'t open your browser. The download page is\n" + DOWNLOAD_PAGE;
+
       private static const TIME_LIMIT_MS:int = 10000;
 
       private static const MAX_BYTES:int = 64;
@@ -65,7 +67,7 @@ package game.cfg
          request.useCache = false;
          request.cacheResponse = false;
          request.authenticate = false;
-         // Without this the runtime sends its own, which names the Windows and AIR versions.
+         // Without this the runtime sends its own, which names Windows and the AIR version.
          request.userAgent = "BSF-Client";
          loader = new URLLoader();
          // These stay on after the end, because an error that nobody listens for is an uncaught one.

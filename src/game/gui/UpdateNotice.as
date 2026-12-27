@@ -74,7 +74,18 @@ package game.gui
          var bottom:Number = privacyLine.parent ? privacyLine.y : windowHeight;
          x = PrivacyLine.rightEdge(windowWidth,windowHeight,PrivacyLine.showsScene(config)) - boxWidth;
          y = bottom - GAP - boxHeight;
-         visible = config.fsm && config.fsm.current is TownState;
+         visible = showsTown();
+      }
+
+      /** The marketplace opens over the town, and the loading page covers it, without a new state. */
+      private function showsTown() : Boolean
+      {
+         if(!config.fsm || !(config.fsm.current is TownState) || !config.pageManager || config.pageManager.loading)
+         {
+            return false;
+         }
+         var page:GamePage = config.pageManager.currentPage as GamePage;
+         return page && !page.overlay;
       }
 
       // Every frame, because nothing announces a new screen or a closed privacy line (see PrivacyLine).
@@ -162,7 +173,7 @@ package game.gui
          var text:String = "The download page is open in your browser.\nClose the game before you install.";
          if(!UpdateCheck.openDownloadPage(logger))
          {
-            text = "Couldn\'t open your browser. The download page is\n" + UpdateCheck.DOWNLOAD_PAGE;
+            text = UpdateCheck.NO_BROWSER;
          }
          show(text,[makeButton("OK",closeClickHandler)]);
          layOut();

@@ -269,6 +269,13 @@ package game.gui.page
       private function updateCheckHandler(version:String) : void
       {
          updateCheck = null;
+         // The game shows one dialog at a time: a new one takes the place of "Disconnected", whose OK
+         // is the way back to signing in.
+         if(config.dialogIsOpen)
+         {
+            config.logger.info("TownPage: the answer about updates is not shown, because a dialog is open");
+            return;
+         }
          var dialog:IGuiDialog = config.gameGuiContext.createDialog();
          if(!version)
          {
@@ -286,9 +293,9 @@ package game.gui.page
 
       private function updateDialogHandler(button:String) : void
       {
-         if(button == UPDATE)
+         if(button == UPDATE && !UpdateCheck.openDownloadPage(config.logger))
          {
-            UpdateCheck.openDownloadPage(config.logger);
+            config.gameGuiContext.createDialog().openDialog("Updates",UpdateCheck.NO_BROWSER,"OK");
          }
       }
 

@@ -93,7 +93,7 @@ roster panel, chat, and icons. They are a deliberate mix of roots:
 | Chat | `game/gui/GuiChat.as:14` | `GuiBase` |
 | Icon (portrait / ability art) | `game/gui/GuiIcon.as:12` | `Sprite` (lightweight, code-built) |
 
-**One dialog at a time.** `createDialog()` takes away the dialog that is open, without calling its callback (`DialogLayer`). So before code opens a dialog that the player did not just ask for, such as when an answer arrives late, it asks `GameConfig.dialogIsOpen`. Without that, an answer about updates replaced "Disconnected", and the player was left in a town that no longer worked (seen in the running game, #139).
+**One dialog at a time.** `createDialog()` takes away the dialog that is open, without calling its callback (`DialogLayer`). So code that opens a dialog late, such as when an answer arrives, should ask `GameConfig.dialogIsOpen` first. Without that, an answer about updates replaced "Disconnected", and the player was left in a town that no longer worked (seen in the running game, #139).
 
 **How big a dialog is drawn.** Each time a `GuiDialog` opens, it sizes itself to the window as it is at that moment (against a design 1536 pixels tall), and it keeps that size when the window changes later. Its font and text box are fixed in the art, which this build can't change. To draw one larger, scale the whole dialog right after it opens: the dialog layer centres it, so it grows evenly. `DiscordSignIn.enlarge` draws the sign-in dialogs at 1.75 times stock (#96); every other dialog is stock size. Why a dialog looks small in a test screenshot: [`driving-the-client.md`](./driving-the-client.md#getting-a-conversation-with-a-game-you-started) → "A dialog keeps the size it had when it opened".
 

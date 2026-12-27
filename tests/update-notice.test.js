@@ -4,7 +4,7 @@
 //
 //   node --test tests/update-notice.test.js
 //
-// It runs the version rules, and reads the rest of the source. That the box and the button can be
+// It runs SetupVersion.as and UpdateCheck.as, and reads the rest of the source. That the box and the button can be
 // seen and pressed needs the running game.
 
 'use strict';

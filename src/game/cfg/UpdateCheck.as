@@ -18,6 +18,8 @@ package game.cfg
     *
     * It does not use the game's own network code, because a failure there can raise the network-problem
     * banner. It sends nothing about the player or their version.
+    *
+    * tests/update-notice.test.js runs this source as JavaScript, as it does SetupVersion.as.
     */
    public class UpdateCheck
    {

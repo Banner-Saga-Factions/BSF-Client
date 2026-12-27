@@ -279,7 +279,7 @@ That one command compiles the game, then runs `scripts/build-anes.ps1`, then pac
 <any folder>\win32\        <- _build\bundle\win32
 ```
 
-**Starting it.** `scripts\run-adl.ps1 -Bundle -GamePath <folder>\win32` starts it with the usual test arguments and checks that the game file is ours. The test driver does the same when `BSF_BUNDLE=1` is set: see [`driving-the-client.md`](./driving-the-client.md) → "1. The launch, in order". To start it by hand, run the `.exe` **from inside `win32\`**, with the same arguments. A double-click passes none; that was not tested. Measured 2026-10-16 with `--steam true`: started from inside `win32\`, the log line is `SteamAPI_RestartAppIfNecessary RESULT 219340 false` and the account signs in. Started from another folder (the repository's) it is `true`, and the game quits and Steam opens the copy in the Steam library instead. The likely reason, not measured, is that Steam reads `steam_appid.txt` from the folder the game was started from.
+**Starting it.** `scripts\run-adl.ps1 -Bundle -GamePath <folder>\win32` starts it with the usual test arguments and checks that the game file is ours. The test driver does the same when `BSF_BUNDLE=1` is set: see [`driving-the-client.md`](./driving-the-client.md) → "1. The launch, in order". To start it by hand, run the `.exe` **from inside `win32\`**, with the same arguments. A double-click passes none, and then the game signs in to the **live** community server: see [`architecture.md`](./architecture.md) → "Boot sequence", step 3. Measured 2026-10-16 with `--steam true`: started from inside `win32\`, the log line is `SteamAPI_RestartAppIfNecessary RESULT 219340 false` and the account signs in. Started from another folder (the repository's) it is `true`, and the game quits and Steam opens the copy in the Steam library instead. The likely reason, not measured, is that Steam reads `steam_appid.txt` from the folder the game was started from.
 
 **What is inside, and why.**
 - **32-bit** (`-arch x86`): both add-ons exist only as 32-bit Windows DLLs. The runtime comes from the SDK's `runtimes\air-captive\win` (measured by comparing the files).
@@ -308,7 +308,7 @@ $env:AIR_HOME = "C:\AirSDK\AIRSDK_51.3.2"
 
 The script copies the bundle, plus `assets\` and `gui\` from the Steam install (only read), into `_build\installer-stage\`. It then writes `_build\installer\BSF-Client-Setup-<version>.exe` and prints the file's SHA-256 fingerprint. Its options:
 - `-Version`: the setup's own version, default `1.11.0`. It must be above the original game's `1.10.51`, and the script refuses anything else. The game's descriptor keeps Stoic's number.
-- `-LaunchArgs`: what the shortcut passes to the game. The default, `--steam true --server http://localhost:8082/`, is for local tests. The published line comes from the no-Steam sign-in work.
+- `-LaunchArgs`: what the shortcut passes to the game. The default, `--steam true --server http://localhost:8082/`, is for local tests, so never publish a setup file built without `-LaunchArgs`. The published shortcut passes `--steam true --server https://bsf-server.duckdns.org/ --factions`. Since BSF-Client #135 the game does the same when it is given no options.
 - `-PrivacyUrl`: shown before installing. Licence section 6.4 needs a published privacy policy, with its address shown inside the game as well, which the pre-install page alone does not do ([BSF-Custom-Server #377](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/issues/377)). Until then it is a placeholder.
 - `-GamePath`: the Steam install's `win32` folder, as for `build.ps1`.
 
@@ -363,7 +363,7 @@ You don't need to rebuild anything. Pass `--server` as a launch argument to the 
 & "C:\Program Files (x86)\The Banner Saga Factions\TheBannerSagaFactions.exe" --server "http://localhost:8080/"
 ```
 
-This overrides `serverHostsLive` in `GameMainAir.as:391–395`. The rest of the build pipeline is only needed if you're actually patching `.as` code. See [`architecture.md`](./architecture.md) → "Configuration hierarchy" and [`wire-protocol.md`](./wire-protocol.md).
+Always give it: with other options but no `--server`, the game uses this PC, and with no options at all it uses the community server. The rest of the build pipeline is only needed if you're actually patching `.as` code. See [`architecture.md`](./architecture.md) → "Configuration hierarchy" and [`wire-protocol.md`](./wire-protocol.md).
 
 ## Related reading
 

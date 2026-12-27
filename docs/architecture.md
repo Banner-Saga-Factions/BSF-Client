@@ -187,7 +187,7 @@ The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
    | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
    | `--run_mode <name>` | Sets run mode directly by `RunMode` enum name — one of `DEVELOPER`, `KIOSK`, `BETA`, `FACTIONS`; no others are defined. (422–425)                                                                     |
    | `--kiosk`           | Run mode → KIOSK — unattended-demo mode: auto-login, high matchmaking priority, skips the "ready" gate (see below). (426–429)                                                                         |
-   | `--beta`            | Run mode → BETA — behaviorally identical to FACTIONS (same field values, see below); also the default when no run-mode flag is given at all (`GameMainAir.as:47`). (430–433)                          |
+   | `--beta`            | Run mode → BETA — behaviorally identical to FACTIONS (same field values, see below); also the default when there are options but no run-mode flag (`GameMainAir.as:47`). (430–433)                          |
    | `--developer`       | Run mode → DEVELOPER — unlocks the debug console and every unit class for hire/promotion (see below). No script in `bsf-client` passes it anymore, and while all three of `bsf-server`'s `launch-game-*.ps1` scripts still do, each then cancels it with a later `--versus_start`; typed by hand it is still fully recognized. (434–437) |
    | `--factions`        | Run mode → FACTIONS — the only value `startInFactions` (`GameMainAir.as:724`) treats as "reached the town." Every other value stops at the main menu. (543–546)                                       |
    | `--versus_start`    | Run mode → FACTIONS **and** queues for a ranked match on arrival — one flag doing two jobs. (491–495)                                                                                                 |
@@ -218,8 +218,7 @@ The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
 
    | Flag                                                  | Effect                                                                                                                                                         |
    | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `--server <url>`                                      | Overrides `serverHostsLive`/`serverHostsQa`. **No SWF edit needed** for a custom server. (391–395)                                                             |
-   | `--qa`                                                | Shorthand for `--server http://tbs-dev-qa.stoicstudio.com/`. (396–400)                                                                                         |
+   | `--server <url>`                                      | Sets the server. **No SWF edit needed** for a custom server. Left out, see step 3 below.                                                                       |
    | `--version <vN>`                                      | Overrides reported build version. † (401–408)                                                                                                                  |
    | `--assets <path>`                                     | Overrides asset root path. (409–413)                                                                                                                           |
    | `--local_assets`                                      | Bare form of the above — points assets at the local `compile-assets` build output. (357–362)                                                                   |
@@ -269,17 +268,25 @@ The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
 
    No iOS/Android branch exists. On mobile the `else` arm fires and the client logs `"UNSUPPORTED OS"` — mobile crossplay work needs to add those branches. See `bsf-server/misc/Findings-Client-ActionScript-Crossplay.md` ([local](../../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md)) Item 6.
 
-3. **`GameConfig.setupHosts()`.** `game/cfg/GameConfig.as:1203–1208`:
+3. **Which server.** It depends on how the game was started (BSF-Client #135). Both addresses are in
+   `src/game/cfg/CommunityServer.as`, the only place the live one is written:
 
-   ```actionscript
-   private function setupHosts() : void
-   {
-      serverHostsLive = "http://tbs-" + _buildRelease + "-live.stoicstudio.com/";
-      serverHostsQa   = "http://tbs-" + _buildRelease + "-qa.stoicstudio.com/";
-   }
-   ```
+   | Started with | Server | Lands |
+   |---|---|---|
+   | No options at all, as by a double-click | The community server | In the game, like the Start-menu shortcut |
+   | `--server <url>` | That one | As the run-mode option says |
+   | Options, but no `--server` | This PC, `http://localhost:8082/` | As the run-mode option says |
+   | No options, but a `tbs_config.ini` with an `args` line | What that line says; this PC if it names none | As that line says |
 
-   This is the defalt — _unless_ `--server` was passed, which sets `serverOverridden = true` and replaces these.
+   With no options, `doSetup` in `GameMainAir.as` hands the option reader `CommunityServer.launchOptions()`, as if
+   they had been typed. A start that has options but no `--server` gets this PC in `GameConfig.startLoading`, so a
+   developer's start that forgets `--server` cannot reach the live server. With `--developer` as the last run-mode option, no
+   server is filled in at all, as in the original game.
+
+   `tbs_config.ini` is the original game's settings file. It is read from the player's Windows user folder, so the
+   Steam copy of the game reads the same one.
+
+   The original game used the old studio's address here, and had a `--qa` option for its test server. Both are gone.
 
 4. **`GameFsm` startup.** The top-level finite-state machine boots into `PreAuthState`, which calls Steam for an auth ticket (or the `overrideSteamId` bypass), then moves to `AuthState` and on to `MainMenuState`. See [`subsystem-index.md`](./subsystem-index.md) → `game/session/states/`.
 
@@ -288,10 +295,10 @@ The entry point is `GameMainAir.extends Sprite`. Important phases, in order:
 When the client wants a configuration value at runtime, it checks these sources in order — first match wins:
 
 ```
-1. Launch arguments        (--server, --qa, --version, ...)        ← highest precedence
+1. Launch arguments        (--server, --version, ...)              ← highest precedence
 2. In-app options          (GameOptions, includes overrideSteamId)
 3. AIR descriptor          (META-INF/AIR/application.xml — URL scheme, ANE list)
-4. GameConfig.setupHosts() (built from _buildRelease constant)     ← lowest precedence
+4. CommunityServer         (the server, when no --server is given)  ← lowest precedence
 ```
 
 Important consequence: **the same SWF can talk to dev, QA, live, or a community-hosted server** with no recompile. Just change the launch arg.

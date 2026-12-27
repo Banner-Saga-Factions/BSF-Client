@@ -122,7 +122,7 @@ So `UncaughtErrorWatcher` listens in the main file (`GameMainAir`) and on every 
 
 A trap when reading the number: `Error(x)` does not treat `x` as an error, as `Sprite(x)` would for a sprite. It makes a **new** error, whose number is 0. Write `(x as Error).errorID`.
 
-**How we know** (BSF-Client #125, 2026-12-26). Small packaged programs with no game window, on AIR 51.3.2, threw errors from each of these places, with and without the sound add-on, and wrote down who heard them. The last row was also seen in the packaged game: a test copy that threw the `#1034` again logged nothing for it. A `try` around `dispatchEvent` does not catch what a listener throws.
+**How we know** (BSF-Client #125, 2026-12-26). Small packaged programs with no game window, on AIR 51.3.2, threw errors from these places, with and without the sound add-on. Who heard each one was written down without the add-on; with it, some runs show only that one line was logged. Our own frame listener was tested in the packaged game only. The last row was also seen in the packaged game: a test copy that threw the `#1034` again logged nothing for it. A `try` around `dispatchEvent` does not catch what a listener throws.
 
 ### Adding to a resource SWF's panel without editing it
 

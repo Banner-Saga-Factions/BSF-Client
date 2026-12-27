@@ -127,8 +127,8 @@ but the `I` prefix is misleading — they are **concrete abstract base classes**
 shared completion plumbing lives in the base: `emitCompleteCallback` (`:52`) is the single `Function` call every
 loader makes to hand its result back to the `Resource`.
 
-**The fork's one edit lives here.** Which application domain a SWF loads into is decided at
-`DisplayResourceLoader.as:73`: normally each SWF gets a fresh, isolated domain (`null`), but our patch routes
+**The fork's one edit to how files load is here.** Which application domain a SWF loads into is decided in
+`DisplayResourceLoader.as`: normally each SWF gets a fresh, isolated domain (`null`), but our patch routes
 `battle_initiative.swf` into `ApplicationDomain.currentDomain` so its by-name references resolve to the app's
 patched classes. The reasoning (and the `[Inference]` comment right above that line) is catalogued in
 [`patch-inventory.md`](./patch-inventory.md) → "Resource & scene loading (2)".

@@ -86,10 +86,10 @@ Resource                         engine/resource/Resource.as:10   (EventDispatch
 │  ├─ URLBinaryResource          URLBinaryResource.as:6           binary ByteArray
 │  │  └─ CompressedTextResource  CompressedTextResource.as:3      gzipped text/JSON
 │  └─ DefResource                def/DefResource.as:8             a "def" data blob; auto-loads its children
-│     ├─ AnimClipResource        AnimClipResource.as:12           → an animation clip
+│     ├─ AnimClipResource        AnimClipResource.as:17           → an animation clip
 │     ├─ SoundLibraryResource    engine/sound/def/…:6             a bank of sounds
 │     └─ Iso{Anim,Vfx}LibraryResource   engine/battle/def/…       battle animation / effect libraries
-└─ DisplayResource               DisplayResource.as:6             wraps flash.display.Loader (a live display object)
+└─ DisplayResource               DisplayResource.as:14             wraps flash.display.Loader (a live display object)
    ├─ SwfResource                SwfResource.as:7                 a whole SWF's symbol library
    ├─ MovieClipResource          MovieClipResource.as:7           one "file.swf/Symbol" → a MovieClip
    └─ BitmapResource             BitmapResource.as:10             a bitmap / PNG

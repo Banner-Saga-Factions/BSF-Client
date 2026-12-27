@@ -115,19 +115,21 @@ The runtime reports such an error as an `uncaughtError` event. Listening in the 
 | A failed download that nothing listens for (`IOErrorEvent #2032`) | The main file |
 | A loaded file's own listener, such as a timer it started, or our listener on an object from a loaded file | That file's `Loader`. The main file too, but only when the `Loader` is on the screen, and the game never puts it there |
 | **Our listener on a finished load** (a picture, a screen, a data file: the game's `Resource` classes) | **Nobody we can listen to, when the sound add-on is present.** Without the add-on, the main file |
-| Our listener on a `ResourceGroup` (several loads together), or on an object of ours that passes a finished load on (`DefWranglerWrangler`) | The main file |
+| Our listener on a `ResourceGroup` our own code made (several loads together), or on an object of ours that passes a finished load on (`DefWranglerWrangler`) | The main file |
 
 So `UncaughtErrorWatcher` listens in the main file (`GameMainAir`) and on every `Loader` (`DisplayResourceLoader`, the only class in the game that makes one). The main file's listener ignores events that came up from a loaded file, so such an error does not give two lines.
 
 **Listeners on a finished load need a different way.** Much of the code that builds a screen runs in one, and so did the `#1034` that hid the turn order bar (#51). `[Inference]` What counts is whose code made the resource: `ResourceManager` makes nearly all of them, and in the packaged game that is the add-on's copy. A plain `Resource` made by our own code is heard. We found no way to listen in the add-on's file.
 
-So a resource registers a wrapper in place of each such listener (`LoadListenerGuard`). The wrapper hands the error to `UncaughtErrorWatcher.note` and throws the same error again. The watcher remembers it, so there is still one line where the main file hears it too.
+So a resource registers a wrapper in place of each such listener (`LoadListenerGuard`). The wrapper hands the error to `UncaughtErrorWatcher.note` and throws the same error again. The watcher remembers it, so there is still one line where the main file hears it too. The main kinds:
 
 | Finished load | Is an error in its listener logged in the packaged game? |
 |---|---|
-| Pictures and screens (`MovieClipResource`, `SwfResource`, `BitmapResource`, all children of `DisplayResource`), animated pictures (`AnimClipResource`), a battle character's animations (`IsoAnimLibraryResource`) | Yes, through the wrapper |
+| Pictures and screens (`MovieClipResource`, `SwfResource`, `BitmapResource`, all children of `DisplayResource`), animated pictures (`AnimClipResource`), a battle character's animations (`IsoAnimLibraryResource`) | Yes, through the wrapper, unless it had already loaded (below) |
 | **Data files (`DefResource`)** | **No.** It is an add-on class, so it would need a change at each listener |
 | **Sound lists (`SoundLibraryResource`), battle effect lists (`IsoVfxLibraryResource`)** | **No**, `[Inference]` as they are built on `DefResource`. The same two overrides would cover them |
+
+**Already loaded:** `Resource.addResourceListener` then calls the listener at once, without the wrapper. An error in it goes the way of any error in the code that added it. When that code was itself a data file's listener, the error was lost (measured).
 
 A new class that extends an add-on resource class needs the same two overrides as `DisplayResource`, or errors in its listeners are lost.
 

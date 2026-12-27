@@ -463,7 +463,8 @@ that pair has been seen; the frame number and the lines just before it help to p
 - **It does not say where.** To find the place, wrap the suspect call in a `try`/`catch` that logs, in a test
   copy only. Put it inside the listener: a `try` around `dispatchEvent` does not catch what a listener throws.
 - **Not covered in the packaged game:** an error in code that runs because a data file or a sound list has just
-  finished loading. Pictures, screens and battle animations are covered. An error before the log exists, at the
+  finished loading. Pictures, screens and battle animations are covered, except in some cases
+  where they had already loaded. An error before the log exists, at the
   very start, is not covered either.
 - In a two-player window the line is always in player one's log, whoever's error it was.
 

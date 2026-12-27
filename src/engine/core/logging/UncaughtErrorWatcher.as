@@ -64,8 +64,8 @@ package engine.core.logging
          {
             return;
          }
-         // Anything but an error has no identity: remembering a text would silence it for good. So
-         // a thrown text can give two lines under the debug launcher. The game throws only errors.
+         // Only an error is remembered: remembering a text would silence it for good. So anything
+         // else that is thrown can give two lines under the debug launcher.
          if(param1 is Error)
          {
             s_noted[param1] = true;

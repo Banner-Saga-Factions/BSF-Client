@@ -8,7 +8,8 @@ package engine.core.logging
     * In the packaged game nobody hears an error in a listener on a finished load (a picture or a
     * screen): docs/architecture.md, "Who hears an error that nothing caught". So the resource
     * registers a wrapper in place of each such listener. The wrapper tells UncaughtErrorWatcher
-    * about the error and throws the same error again, so what happens next is as before.
+    * about the error and throws the same error again, so what happens next is as before. LIMIT:
+    * when the load had already finished, addResourceListener calls the listener without it.
     *
     * Each resource has a guard of its own, which knows the wrapper of each listener: removing a
     * listener has to remove its wrapper. A removed listener is forgotten, because a picture can

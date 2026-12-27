@@ -459,16 +459,43 @@ test('pictures, screens and battle animations send their finished-load listeners
   }
 });
 
-test('an error the guard has noted is not written a second time when the watcher also hears it', () => {
+/** The watcher's own note() and handlers, run with a list in place of the log. */
+function uncaughtErrorWatcher() {
   const text = code('engine/core/logging/UncaughtErrorWatcher.as');
-  const body = name => {
-    const at = text.search(new RegExp(`static function ${name}\\(`));
-    assert.ok(at > 0, `UncaughtErrorWatcher no longer has ${name}`);
-    return text.slice(at, text.indexOf('static function', at + 20));
-  };
-  assert.match(body('note'), /if\(alreadyNoted\(param1\)\)\s*\{\s*return;/);
-  assert.match(body('write'), /if\(s_writing \|\| !s_logger\)/);
-  for (const handler of ['mainErrorHandler', 'fileErrorHandler']) {
-    assert.match(body(handler), /!alreadyNoted\(param1\.error\)/, handler);
-  }
+  const start = text.indexOf('public static function note(');
+  const end = text.indexOf('private static function write(');
+  assert.ok(start > 0 && end > start, 'UncaughtErrorWatcher no longer has note() before write()');
+  const body = text
+    .slice(start, end)
+    .replace(/(public|private) static function/g, 'function')
+    .replace(/\s*:\s*(Boolean|UncaughtErrorEvent|void|\*)(?=[\s,;)=])/g, '')
+    // A weak Dictionary finds an error by identity, as a WeakSet does.
+    .replaceAll('param1 is Error', 'param1 instanceof Error')
+    .replaceAll('param1 in s_noted', 's_noted.has(param1)')
+    .replaceAll('s_noted[param1] = true', 's_noted.add(param1)');
+  const written = [];
+  const names = ['s_noted', 'EventPhase', 'write'];
+  const make = new Function(...names, `${body}\nreturn { note, mainErrorHandler, fileErrorHandler };`);
+  return { ...make(new WeakSet(), { AT_TARGET: 2 }, thrown => written.push(thrown)), written };
+}
+
+test('an error the guard notes is written once, also when the watcher hears it as well', () => {
+  const { note, mainErrorHandler, fileErrorHandler, written } = uncaughtErrorWatcher();
+  const failure = new TypeError('canary');
+  note(failure);
+  assert.deepStrictEqual(written, [failure]);
+  note(failure);
+  mainErrorHandler({ error: failure, eventPhase: 2 });
+  fileErrorHandler({ error: failure });
+  assert.strictEqual(written.length, 1);
+  // Any other error is still written, even one of the same kind.
+  mainErrorHandler({ error: new TypeError('canary'), eventPhase: 2 });
+  fileErrorHandler({ error: new TypeError('canary') });
+  assert.strictEqual(written.length, 3);
+  // A thrown text is never remembered: that would silence it for good.
+  note('canary');
+  note('canary');
+  assert.strictEqual(written.length, 5);
+  // Held weakly, so that a noted error can be let go.
+  assert.match(code('engine/core/logging/UncaughtErrorWatcher.as'), /s_noted:Dictionary = new Dictionary\(true\);/);
 });

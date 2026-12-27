@@ -316,7 +316,9 @@ The script copies the bundle, plus `assets\` and `gui\` from the Steam install (
 
 **What the setup file does.**
 - It installs for the current user only, with no admin prompt, into `%LOCALAPPDATA%\Programs\tbs_factions_strand`. The player can change the folder on a first install; an upgrade reuses it.
-- It adds a Start-menu entry "The Banner Saga Factions (Community Server)", an optional desktop shortcut (unticked by default), an uninstaller, and a line in "Apps & features".
+- It adds a Start-menu entry "Factions (The Banner Saga Community Version)", an optional desktop shortcut (unticked by default), an uninstaller, and a line in "Apps & features". The setup file that players can download today, 1.13.0, still uses the older name "The Banner Saga Factions (Community Server)" (BSF-Client #136).
+- The shortcuts, "Apps & features" and the setup file show our own icon, `installer/bsf-community.ico` (two fighters from the game's art), so this copy is told apart from the Steam one. The game's `.exe`, and probably its taskbar button, keep Stoic's icon. The window title is the new name, without a number.
+- Installing over an older copy deletes the two shortcuts with the older name. A shortcut the player renamed or moved is left alone.
 - The shortcuts start the game **from inside `win32\`**, for the Steam reason given in "Windows self-contained bundle" above.
 - Before installing, a page shows the privacy-policy address and a short note explaining the HARMAN logo. Licence section 4 requires that logo on the free tier, and section 3.2 forbids removing it.
 - Running a newer setup installs over the old copy in the same folder. A fixed ID inside `installer/bsf-factions.iss` ties the versions together. Never change it.

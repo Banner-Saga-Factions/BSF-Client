@@ -98,7 +98,7 @@ if ($tools) {
 
 # The page the player reads before installing. Plain ASCII, which Inno shows as-is.
 $info = @"
-The Banner Saga Factions (Community Server) - version $Version
+Factions (The Banner Saga Community Version) - version $Version
 
 This installs a community-maintained copy of Banner Saga: Factions that plays on the
 community server. It does not change a Steam copy you already have. Saved games are

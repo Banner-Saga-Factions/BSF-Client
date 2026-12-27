@@ -23,7 +23,8 @@ function code(relative) {
 }
 
 test('the game shows the address the policy is published at', () => {
-  assert.match(code('game/gui/PrivacyLine.as'), /ADDRESS:String = "https:\/\/bsf-server\.duckdns\.org\/privacy";/);
+  assert.match(code('game/cfg/CommunityServer.as'), /ADDRESS:String = "https:\/\/bsf-server\.duckdns\.org\/";/);
+  assert.match(code('game/gui/PrivacyLine.as'), /ADDRESS:String = CommunityServer\.ADDRESS \+ "privacy";/);
 });
 
 test('every launch gets the line, after everything else is added', () => {

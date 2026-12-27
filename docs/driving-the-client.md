@@ -93,11 +93,14 @@ reports arriving anywhere, so anything waiting for a landing message waits forev
 - Several arguments set the **same single run-mode value**, so whichever comes last wins. `--factions`
   sets it to FACTIONS; `--versus_start` sets it to FACTIONS *and* asks for the match search, so that one
   argument was quietly doing two jobs; `--developer` sets it to something else.
-- The mode decides `startInFactions` (`GameMainAir.as:724`), and `ReadyState` only enters the state
+- The mode decides `startInFactions` (set in `GameMainAir.as`), and `ReadyState` only enters the state
   that leads to the town when that is true. Otherwise it stops at the main menu.
 - **The rule is not about `--developer` in particular.** `startInFactions` is true only for FACTIONS, so
-  *anything* else stops at the main menu — including the default, which is BETA when no mode argument is
-  given at all (`GameMainAir.as:47`). Passing no mode argument fails exactly like passing the wrong one.
+  *anything* else stops at the main menu — including the default, which is BETA when there are arguments
+  but none of them sets the mode (`DEFAULT_RUNMODE` in `GameMainAir.as`). Passing no mode argument fails
+  exactly like passing the wrong one. **A start with no arguments at all is different:** since BSF-Client #135
+  it goes into the game on the live community server ([`architecture.md`](./architecture.md) → "Boot
+  sequence", step 3), so never use it for a test.
 
 So the camp landing passes `--factions` and leaves `--versus_start` out. That is the whole fix.
 

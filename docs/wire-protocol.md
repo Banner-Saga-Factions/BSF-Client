@@ -24,7 +24,7 @@ Three things determine the final URL:
 2. **`credentials.urlCred`** — `"/" + sessionKey` (`Credentials.as:133–136`). Appended to every authenticated path. Login is the exception: it sends `"/" + protocolVersion` (currently `"/11"`) instead, because there is no session yet.
 3. **Per-call suffix** — a few routes add more segments (e.g. `services/session/steam/overlay{urlCred}/{flag}`).
 
-Final form: `<hostUrl>/services/<path><urlCred>[/<suffix>]`. The `<hostUrl>` is set by `GameConfig.setupHosts()` (`game/cfg/GameConfig.as:1203`) or overridden by `--server` (see [`architecture.md`](./architecture.md) → "Boot sequence").
+Final form: `<hostUrl>/services/<path><urlCred>[/<suffix>]`. The `<hostUrl>` is what `--server` says; without it, the community server or this PC (see [`architecture.md`](./architecture.md) → "Boot sequence", step 3).
 
 ## Auth
 

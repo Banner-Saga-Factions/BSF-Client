@@ -154,13 +154,13 @@ Sound is the one subsystem that routinely runs in a **degraded** (reduced-capabi
 | `FmodSoundDriver` | `air/fmod/ane/FmodSoundDriver.as:20` | The real thing. It reaches the native FMOD audio engine through an **ANE** (AIR Native Extension — a bundle of native OS code an AIR app can call into), opening the extension by id (`CONTEXT_ID = "air.fmod.ane.FmodContext"`, `:23`) via `ExtensionContext.createExtensionContext` (`:284`). |
 | `NullSoundDriver` | `engine/sound/NullSoundDriver.as:9` | A silent stand-in. Every method is a no-op — `init()` just returns `true` (`:74`) and events play nothing. The game runs normally, minus sound. |
 
-**Which driver you get is decided at startup, and it can downgrade silently.** `GameMainAir.as:167` hardcodes `FmodSoundDriver` as the intended driver (`new GameWrapper(0, appInfo, FmodSoundDriver, false)`); that class is threaded through `GameWrapper` (`:89`) into `GameConfig.soundDriverClazz` (`:281`) and handed to `FmodSoundSystem.init` (`engine/sound/config/FmodSoundSystem.as:74`). `init` **tries** to build the FMOD driver and, if anything goes wrong, quietly falls back — the `if (!driver)` branch (`:96–99`) constructs a `NullSoundDriver` instead and carries on. Three things trigger the fallback:
+**Which driver you get is decided at startup, and it can downgrade silently.** `GameMainAir.as` hardcodes `FmodSoundDriver` as the intended driver (`new GameWrapper(0, appInfo, FmodSoundDriver, false)`); that class is threaded through `GameWrapper` (`:89`) into `GameConfig.soundDriverClazz` and handed to `FmodSoundSystem.init` (`engine/sound/config/FmodSoundSystem.as:74`). `init` **tries** to build the FMOD driver and, if anything goes wrong, quietly falls back — the `if (!driver)` branch (`:96–99`) constructs a `NullSoundDriver` instead and carries on. Three things trigger the fallback:
 
 - **Sound is disabled** — `init` skips the FMOD attempt entirely.
 - **The ANE is absent or won't load** — constructing `FmodSoundDriver` throws, and the `catch` nulls the driver.
 - **`driver.init()` returns `false`** — the native side reported failure.
 
-The downgrade is invisible to the rest of the game because everything downstream only talks to the `ISoundDriver` interface. Startup even gates on the sound system being "ready" (`GameConfig.checkReady:705` waits for `fevPreloader.complete`), but `NullSoundDriver`'s preloader reports complete immediately (`NullFevPreloader.complete` is hardcoded `true`, `NullSoundDriver.as:188`), so a silent client still boots.
+The downgrade is invisible to the rest of the game because everything downstream only talks to the `ISoundDriver` interface. Startup even gates on the sound system being "ready" (`GameConfig.checkReady` waits for `fevPreloader.complete`), but `NullSoundDriver`'s preloader reports complete immediately (`NullFevPreloader.complete` is hardcoded `true`, `NullSoundDriver.as:188`), so a silent client still boots.
 
 Both ANEs are **declared** in the descriptor (`META-INF/AIR/application.xml:145–148` — `air.fmod.ane.FmodContext` and `air.steamworks.ane.SteamworksAneContext`), but the `.ane` binaries themselves are not committed to this patch repo. That is why the dev launcher strips them (see "The AIR SDK 33-vs-51 wall" below) and the client runs on `NullSoundDriver` day to day. The packaged bundle is the exception: `scripts/build-anes.ps1` rebuilds both add-ons from the Steam install, and the bundle plays sound (see "Windows self-contained bundle" below).
 
@@ -190,10 +190,10 @@ The measured write-up of both faults, and what to check when a launch still fail
 sound bank) and [BSF-Client#50](https://github.com/Banner-Saga-Factions/BSF-Client/issues/50) (the versus screen); both need the game rebuilt to fix
 properly, which is why they are worked around from outside it.
 
-*Technical.* View 0 is constructed with `FmodSoundDriver` (`GameMainAir.as:167`); ordinals 1 and up
-are constructed with `NullSoundDriver` in the `else` branch of `initWrapper` (`:256`). `--sound false`
-is applied per view in the startup loop (`:743`) and reaches the sound system as the `enabled` flag
-`GameConfig.soundSetup` sets (`game/cfg/GameConfig.as:607`), so `FmodSoundSystem.init` skips its
+*Technical.* View 0 is constructed with `FmodSoundDriver` in `GameMainAir.as`; ordinals 1 and up
+are constructed with `NullSoundDriver` in the `else` branch of `initWrapper`. `--sound false`
+is applied per view in the startup loop and reaches the sound system as the `enabled` flag
+`GameConfig.soundSetup` sets, so `FmodSoundSystem.init` skips its
 `if(enabled)` block (`:77`) and takes the same `if (!driver)` branch (`:96–99`) as any other
 fallback. The scripts are `bsf-server/launch-game-2p.ps1` and `launch-game-2p-quickbattle.ps1`; both
 carry the same two workarounds.
@@ -279,7 +279,7 @@ That one command compiles the game, then runs `scripts/build-anes.ps1`, then pac
 <any folder>\win32\        <- _build\bundle\win32
 ```
 
-**Starting it.** `scripts\run-adl.ps1 -Bundle -GamePath <folder>\win32` starts it with the usual test arguments and checks that the game file is ours. The test driver does the same when `BSF_BUNDLE=1` is set: see [`driving-the-client.md`](./driving-the-client.md) → "1. The launch, in order". To start it by hand, run the `.exe` **from inside `win32\`**, with the same arguments. A double-click passes none; that was not tested. Measured 2026-10-16 with `--steam true`: started from inside `win32\`, the log line is `SteamAPI_RestartAppIfNecessary RESULT 219340 false` and the account signs in. Started from another folder (the repository's) it is `true`, and the game quits and Steam opens the copy in the Steam library instead. The likely reason, not measured, is that Steam reads `steam_appid.txt` from the folder the game was started from.
+**Starting it.** `scripts\run-adl.ps1 -Bundle -GamePath <folder>\win32` starts it with the usual test arguments and checks that the game file is ours. The test driver does the same when `BSF_BUNDLE=1` is set: see [`driving-the-client.md`](./driving-the-client.md) → "1. The launch, in order". To start it by hand, run the `.exe` **from inside `win32\`**, with the same arguments. A double-click passes none, and then the game signs in to the **live** community server: see [`architecture.md`](./architecture.md) → "Boot sequence", step 3. Measured 2026-10-16 with `--steam true`: started from inside `win32\`, the log line is `SteamAPI_RestartAppIfNecessary RESULT 219340 false` and the account signs in. Started from another folder (the repository's) it is `true`, and the game quits and Steam opens the copy in the Steam library instead. The likely reason, not measured, is that Steam reads `steam_appid.txt` from the folder the game was started from.
 
 **What is inside, and why.**
 - **32-bit** (`-arch x86`): both add-ons exist only as 32-bit Windows DLLs. The runtime comes from the SDK's `runtimes\air-captive\win` (measured by comparing the files).
@@ -308,7 +308,7 @@ $env:AIR_HOME = "C:\AirSDK\AIRSDK_51.3.2"
 
 The script copies the bundle, plus `assets\` and `gui\` from the Steam install (only read), into `_build\installer-stage\`. It then writes `_build\installer\BSF-Client-Setup-<version>.exe` and prints the file's SHA-256 fingerprint. Its options:
 - `-Version`: the setup's own version, default `1.11.0`. It must be above the original game's `1.10.51`, and the script refuses anything else. The game's descriptor keeps Stoic's number.
-- `-LaunchArgs`: what the shortcut passes to the game. The default, `--steam true --server http://localhost:8082/`, is for local tests. The published line comes from the no-Steam sign-in work.
+- `-LaunchArgs`: what the shortcut passes to the game. The default, `--steam true --server http://localhost:8082/`, is for local tests, so never publish a setup file built without `-LaunchArgs`. The published shortcut passes `--steam true --server https://bsf-server.duckdns.org/ --factions`. Since BSF-Client #135 the game does the same when it is given no options.
 - `-PrivacyUrl`: shown before installing. Licence section 6.4 needs a published privacy policy, with its address shown inside the game as well, which the pre-install page alone does not do ([BSF-Custom-Server #377](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/issues/377)). Until then it is a placeholder.
 - `-GamePath`: the Steam install's `win32` folder, as for `build.ps1`.
 
@@ -365,7 +365,7 @@ You don't need to rebuild anything. Pass `--server` as a launch argument to the 
 & "C:\Program Files (x86)\The Banner Saga Factions\TheBannerSagaFactions.exe" --server "http://localhost:8080/"
 ```
 
-This overrides `serverHostsLive` in `GameMainAir.as:391–395`. The rest of the build pipeline is only needed if you're actually patching `.as` code. See [`architecture.md`](./architecture.md) → "Configuration hierarchy" and [`wire-protocol.md`](./wire-protocol.md).
+Always give it. The rest of the build pipeline is only needed if you're actually patching `.as` code. See [`architecture.md`](./architecture.md) → "Configuration hierarchy" and [`wire-protocol.md`](./wire-protocol.md).
 
 ## Related reading
 

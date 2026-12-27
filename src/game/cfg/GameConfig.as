@@ -197,10 +197,6 @@ package game.cfg
       
       public var spawnables:IEntityListDef;
       
-      public var serverHostsQa:String;
-      
-      public var serverHostsLive:String;
-      
       public var globalPrefs:PrefBag;
       
       public var shell:ShellCmdManager;
@@ -401,7 +397,8 @@ package game.cfg
          {
             if(runMode != RunMode.DEVELOPER)
             {
-               gameServerUrl = serverHostsLive;
+               // PATCH (#135): options that name no server mean this PC, never a live server.
+               gameServerUrl = CommunityServer.THIS_PC;
             }
          }
          if(gameServerUrl && gameServerUrl.charAt(gameServerUrl.length - 1) != "/")
@@ -1202,8 +1199,6 @@ package game.cfg
       
       private function setupHosts() : void
       {
-         serverHostsLive = "http://tbs-" + _buildRelease + "-live.stoicstudio.com/";
-         serverHostsQa = "http://tbs-" + _buildRelease + "-qa.stoicstudio.com/";
          logger.info("CONFIG HOSTS buildRelease=" + _buildRelease);
       }
       

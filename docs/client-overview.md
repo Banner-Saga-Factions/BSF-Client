@@ -46,7 +46,7 @@ GameMainAir  →  GuiApplication  →  GameWrapper  →  EngineCoreContext  → 
 
 - **`GameMainAir`** (`GameMainAir.as`, the repo root) is the AIR entry point — it parses launch flags,
   detects the OS, and boots the engine. Its boot phases (CLI args like `--server`, OS dispatch,
-  `GameConfig.setupHosts()`) are documented step-by-step in [`architecture.md`](./architecture.md) →
+  which server) are documented step-by-step in [`architecture.md`](./architecture.md) →
   "Boot sequence".
 - **`GuiApplication` → `GameWrapper` → `EngineCoreContext` → `GameConfig`** stand up the render loop,
   the on-screen container, the shared engine services (logging, sound, resources), and the

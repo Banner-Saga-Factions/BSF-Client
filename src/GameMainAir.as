@@ -35,6 +35,7 @@ package
    import flash.text.TextField;
    import flash.text.TextFormat;
    import flash.utils.Timer;
+   import game.cfg.CommunityServer;
    import game.cfg.GameConfig;
    import game.cfg.GameEnumInit;
    import game.gui.PrivacyLine;
@@ -396,11 +397,6 @@ package
                serverOverridden = true;
                server = param1[++_loc15_];
             }
-            else if(_loc18_ == "--qa")
-            {
-               serverOverridden = true;
-               server = "http://tbs-dev-qa.stoicstudio.com/";
-            }
             else if(_loc18_ == "--version")
             {
                _loc16_ = param1[++_loc15_];
@@ -682,6 +678,12 @@ package
          else
          {
             logInfo("Command line arguments found, ignoring AppInfo args=[" + iniArgs + "]");
+         }
+         // PATCH (#135): a double-click passes no options. The stock game then used the old studio's server.
+         if(args.length == 0)
+         {
+            args = CommunityServer.launchOptions();
+            logInfo("No options at all, using the community server: " + args);
          }
          j = 0;
          appInfo.ini["server"];

@@ -8,6 +8,7 @@ package game.gui
    import flash.net.navigateToURL;
    import flash.text.TextField;
    import flash.text.TextFormat;
+   import game.cfg.CommunityServer;
    import game.cfg.GameConfig;
    import game.session.states.SceneState;
    import game.session.states.TownState;
@@ -22,8 +23,8 @@ package game.gui
     */
    public class PrivacyLine extends Sprite
    {
-      // Fixed here because a Steam player gets nothing from the server before signing in.
-      public static const ADDRESS:String = "https://bsf-server.duckdns.org/privacy";
+      // Fixed in the code because a Steam player gets nothing from the server before signing in.
+      public static const ADDRESS:String = CommunityServer.ADDRESS + "privacy";
 
       private static const BOTTOM_MARGIN:int = 4;
 

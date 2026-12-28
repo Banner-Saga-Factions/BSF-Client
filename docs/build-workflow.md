@@ -316,7 +316,7 @@ The script copies the bundle, plus `assets\` and `gui\` from the Steam install (
 3. Only then change `bsf-server/src/installerRelease.ts` ([local](../../bsf-server/src/installerRelease.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/installerRelease.ts)) and deploy the server.
 
 The script's options:
-- `-LaunchArgs`: what the shortcut passes to the game. The default, `--steam true --server http://localhost:8082/`, is for local tests, so never publish a setup file built without `-LaunchArgs`. The published shortcut passes `--steam true --server https://bsf-server.duckdns.org/ --factions`. Since BSF-Client #135 the game does the same when it is given no options.
+- `-LaunchArgs`: what the shortcut passes to the game. The default, `--steam true --server http://localhost:8082/`, is for local tests, so never publish a setup file built without `-LaunchArgs`. From 1.14.0 on, the published setup file is built with `-LaunchArgs ""`: its shortcut passes nothing, and the game then goes to the community server by itself (BSF-Client #135).
 - `-PrivacyUrl`: shown before installing. Licence section 6.4 needs a published privacy policy, with its address shown inside the game as well, which the pre-install page alone does not do ([BSF-Custom-Server #377](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/issues/377)). Until then it is a placeholder.
 - `-GamePath`: the Steam install's `win32` folder, as for `build.ps1`.
 
@@ -348,7 +348,7 @@ The script's options:
 
 Release notes must explain this and give the SHA-256 fingerprint, so players can check that the file is the one we built.
 
-**Before publishing**, which is a separate step: build the bundle with the real certificate rather than a test one (the setup file itself stays unsigned), and pass the published launch line and privacy-policy address.
+**Before publishing**, which is a separate step: build the bundle with the real certificate rather than a test one (the setup file itself stays unsigned), and pass `-LaunchArgs ""` and the privacy-policy address.
 
 ### Android (`-target apk`)
 

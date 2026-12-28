@@ -67,8 +67,8 @@ Get the setup file only from [our download page](https://bsf-server.duckdns.org/
 check that your copy is the one we made. What the server keeps about you is in the
 [privacy policy](https://bsf-server.duckdns.org/privacy).
 
-Then use the shortcut **The Banner Saga Factions (Community Server)** in the Start menu. It connects to the live
-community server.
+Then use the shortcut **Factions (The Banner Saga Community Version)** in the Start menu. It connects to the live
+community server. Up to version 1.13.0 the shortcut was called "The Banner Saga Factions (Community Server)".
 
 ### If you build it yourself
 

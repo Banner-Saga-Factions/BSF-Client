@@ -11,6 +11,10 @@ been removed. Get the current setup file from
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-27
+
+[Released](https://github.com/Banner-Saga-Factions/BSF-Client/releases/tag/client-v1.2) as a setup file for Windows.
+
 ### The game says when a newer version is out
 
 When a newer version is out, a small box at the bottom right of the town says so. **Update** opens our download page

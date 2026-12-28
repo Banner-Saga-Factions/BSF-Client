@@ -292,7 +292,7 @@ That one command compiles the game, then runs `scripts/build-anes.ps1`, then pac
 - Section 3.3(a)(iv) forbids distributing the build tools themselves, so never ship `adl.exe` or `adt`.
 - Section 4 says a free-tier app shows a HARMAN/Adobe splash screen at start-up.
 - Section 6.1 says "you shall not create or distribute any Developer Application that runs without installation". A zip that is unpacked and run may fall under that. The clause covers creating such a program as well as handing it out, and a breach ends all rights under the licence at once. So decide whether the folder needs an installer before building more on it, not only before publishing. **Decided 2026-10-16: it does.** Players get the folder through a setup file; see [Windows installer](#windows-installer-build-installerps1) below.
-- Section 6.4 ("Privacy") says you "will conspicuously post a privacy policy that tells users what personal data you are going to use and how you will use, display, share, or transfer that data", and must include the policy's web address in the program. This is why the community server has a public privacy page at `/privacy` (BSF-Custom-Server #377). The game shows its address at the bottom right (`src/game/gui/PrivacyLine.as`). The page goes live with the server release that carries it, so until then the address does not load.
+- Section 6.4 ("Privacy") says you "will conspicuously post a privacy policy that tells users what personal data you are going to use and how you will use, display, share, or transfer that data", and must include the policy's web address in the program. This is why the community server has a public privacy page at `/privacy` (BSF-Custom-Server #377). The game shows its address at the bottom right (`src/game/gui/PrivacyLine.as`). The `/privacy` page is live.
 
 ### Windows installer (`build-installer.ps1`)
 
@@ -314,10 +314,11 @@ The script copies the bundle, plus `assets\` and `gui\` from the Steam install (
 1. Raise `NUMBER`, commit, and build the bundle and the setup file from that commit.
 2. Publish the setup file on GitHub.
 3. Only then change `bsf-server/src/installerRelease.ts` ([local](../../bsf-server/src/installerRelease.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/installerRelease.ts)) and deploy the server.
+4. After publishing and deploying, search both repositories for the old version number, the old launch options, and phrases such as "not built yet" or "no released game", and correct what the release made false. The 1.14.0 release made two sentences false that nobody had edited.
 
 The script's options:
 - `-LaunchArgs`: what the shortcut passes to the game. The default, `--steam true --server http://localhost:8082/`, is for local tests, so never publish a setup file built without `-LaunchArgs`. From 1.14.0 on, the published setup file is built with `-LaunchArgs ""`: its shortcut passes nothing, and the game then goes to the community server by itself (BSF-Client #135).
-- `-PrivacyUrl`: shown before installing. Licence section 6.4 needs a published privacy policy, with its address shown inside the game as well, which the pre-install page alone does not do ([BSF-Custom-Server #377](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/issues/377)). Until then it is a placeholder.
+- `-PrivacyUrl`: shown before installing. Licence section 6.4 needs a published privacy policy, with its address shown inside the game as well ([BSF-Custom-Server #377](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/issues/377)). The privacy policy is live and the game shows its address; pass `https://bsf-server.duckdns.org/privacy`.
 - `-GamePath`: the Steam install's `win32` folder, as for `build.ps1`.
 
 **Rebuild the bundle after every commit.** The commit check recompiles the game file, so a bundle built before a commit is out of date. The script refuses a bundle whose game file is older than the last compile. It cannot see source edits that were never compiled.

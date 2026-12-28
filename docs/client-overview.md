@@ -28,8 +28,9 @@ Two facts shape everything else:
   immediately asks again — a simple way to get near-real-time pushes over plain HTTP. Every request
   and message shape is documented in [`wire-protocol.md`](./wire-protocol.md).
 
-We do **not** ship a rebuilt game. We ship the original SWF (the compiled Flash file) with our patch
-files layered on. How that patch-only model works — decompile, overlay `src/`, recompile — is in
+This repository holds only patch files. The rebuilt game is given out as a setup file on GitHub
+releases. We ship the original SWF (the compiled Flash file) with our patch files layered on. How
+that patch-only model works — decompile, overlay `src/`, recompile — is in
 [`architecture.md`](./architecture.md) → "The patch-only repo model", and the exact list of what we
 patched is in [`patch-inventory.md`](./patch-inventory.md).
 

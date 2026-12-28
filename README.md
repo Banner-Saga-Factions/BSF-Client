@@ -63,12 +63,17 @@ our changes. There are two ways to start ours.
 
 ### If you installed it with our setup file
 
-Get the setup file only from [our download page](https://bsf-server.duckdns.org/download), which also shows how to
-check that your copy is the one we made. What the server keeps about you is in the
+Pick the setup file for most players: it does not need Steam (you can sign in with Discord) and includes our fixes.
+Get it only from [our download page](https://bsf-server.duckdns.org/download), which also shows how to check that
+your copy is the one we made. What the server keeps about you is in the
 [privacy policy](https://bsf-server.duckdns.org/privacy).
 
-Then use the shortcut **Factions (The Banner Saga Community Version)** in the Start menu. It connects to the live
-community server. Up to version 1.13.0 the shortcut was called "The Banner Saga Factions (Community Server)".
+If you own the game on Steam and want the original unpatched game instead, get the stock zip from the
+[BSF-Client releases page](https://github.com/Banner-Saga-Factions/BSF-Client/releases/tag/client-v1.0.1); Steam must
+be running and signed in to an account that owns the game.
+
+With the setup file, use the shortcut **Factions (The Banner Saga Community Version)** in the Start menu. It connects
+to the live community server. Up to version 1.13.0 the shortcut was called "The Banner Saga Factions (Community Server)".
 
 ### If you build it yourself
 

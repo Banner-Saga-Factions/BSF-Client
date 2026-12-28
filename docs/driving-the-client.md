@@ -615,18 +615,19 @@ screenshot. That is the whole reason to have both.
 The bridge exists only in our rebuilt copy of the game, so choosing it means testing something the
 shipped Steam copy is not. That sounds like a serious objection and mostly is not, for two reasons.
 
-**Our build is meant to become what players run.** The public release
-(`misc/Plan-Issue-12-Player-vs-AI-Public-Release.md`) is the destination; Stoic has given permission to
-redistribute, and the game is delisted from Steam. So the shipped copy is the legacy artefact, not the
-target. Work spent making our build testable is work spent on the build players will eventually have.
+**Our build is now what we ship to players.** The Windows setup file came out on 2026-12-27 (from
+https://bsf-server.duckdns.org/download); Stoic has given permission to redistribute, and the game is
+delisted from Steam. The original game is still offered as a zip (`client-v1.0.1`) and many players
+still use it, but our build is the target. Work spent making our build testable is work spent on the
+build we ship.
 
 **The capability gap is narrower than it looks — but it is not closed.** Two-player side-by-side is game
 code we compile, and our launcher now drives it (§1). Beyond that, our build differs in runtime (modern AIR
 rather than the shipped 2013 one) and, under `adl`, in the missing extensions: no sound, no Steam. The
 packaged bundle (§1) has both.
 
-So: **run the bridge and screen work against our build.** The long-run direction is unchanged — our build is where
-this is heading.
+So: **run the bridge and screen work against our build.** The long-run direction is unchanged — our
+build is what we ship now.
 
 ### What the bridge can do today
 

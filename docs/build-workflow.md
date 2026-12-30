@@ -306,20 +306,34 @@ $env:AIR_HOME = "C:\AirSDK\AIRSDK_51.3.2"
 .\scripts\build-installer.ps1
 ```
 
-The script copies the bundle, plus `assets\` and `gui\` from the Steam install (only read), into `_build\installer-stage\`. It then writes `_build\installer\BSF-Client-Setup-<version>.exe` and prints the file's SHA-256 fingerprint.
+The script copies the bundle, plus `assets\` and `gui\` from the Steam install or an installed community copy (only read), into `_build\installer-stage\`. It then writes two files into `_build\installer\` and prints both SHA-256 fingerprints:
+
+- `BSF-Client-Setup-<version>.exe` — the full setup file (about 742 MiB), for new installs or after art or sound change.
+- `BSF-Client-Update-<version>.exe` — the small update file (about 8 MiB), which replaces only `win32\` on an already-installed copy.
+
+Before building the small update file, the script checks `assets\` and `gui\` against `installer/assets-baseline.json` (which records the minimum base version, file count and combined SHA-256 fingerprint of the art and sound folders). If those folders differ, the script stops so players are never given a small update that would break the game. Use `-FullOnly` when a release intentionally changes art or sound; update `installer/assets-baseline.json` and raise `minVersion` when starting a new baseline.
+
+**What the small update file checks.** It shares the same app ID and install folder as the full setup file, and hides the folder-picker page. Before installing, it checks Windows' uninstall record and refuses (naming `BSF-Client-Setup-<version>.exe` and `https://bsf-server.duckdns.org/download`) when:
+- the game is not installed yet, or its `assets\` or `gui\` folder is missing;
+- the installed version is older than `minVersion` (or cannot be read);
+- a newer version than the update is already installed.
+
+Reinstalling the same version is allowed for repair. During an update, old contents inside `win32\` are cleared before the new files are copied in (a packaged AIR bundle stops starting if only its game file is swapped), and Windows' reported install size is refreshed to the full game folder size so "Apps & features" does not drop to the size of the update.
 
 **The version** is `NUMBER` in `src/game/cfg/SetupVersion.as`, and nowhere else. The game compares it with the newest one the server names, so a setup file with another number would make the game wrong about itself. `build.ps1` reads it from the source it compiles and writes it to `_build\bundle\setup-version.txt`; `build-installer.ps1` takes it from there and has no option for it. It must be above the original game's `1.10.51`, which the game's descriptor keeps.
 
-**The order when publishing a version.** The server's answer is what makes every installed game say "a newer version is out", so the file must already be there:
-1. Raise `NUMBER`, commit, and build the bundle and the setup file from that commit.
-2. Publish the setup file on GitHub.
-3. Only then change `bsf-server/src/installerRelease.ts` ([local](../../bsf-server/src/installerRelease.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/installerRelease.ts)) and deploy the server.
+**The order when publishing a version.** The server's answer is what makes every installed game say "a newer version is out", so the files must already be there:
+1. Raise `NUMBER`, commit, and build the bundle, full setup file, and small update file from that commit (or pass `-FullOnly` if art or sound changed).
+2. Publish the setup file (and the small update file, if built) on GitHub Releases.
+3. Only then change `bsf-server/src/installerRelease.ts` ([local](../../bsf-server/src/installerRelease.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/installerRelease.ts)) with both files' fingerprints (or only the full setup file for a `-FullOnly` release) and deploy the server.
 4. After publishing and deploying, search both repositories for the old version number, the old launch options, and phrases such as "not built yet" or "no released game", and correct what the release made false. The 1.14.0 release made two sentences false that nobody had edited.
 
 The script's options:
 - `-LaunchArgs`: what the shortcut passes to the game. The default, `--steam true --server http://localhost:8082/`, is for local tests, so never publish a setup file built without `-LaunchArgs`. From 1.14.0 on, the published setup file is built with `-LaunchArgs ""`: its shortcut passes nothing, and the game then goes to the community server by itself (BSF-Client #135).
 - `-PrivacyUrl`: shown before installing. Licence section 6.4 needs a published privacy policy, with its address shown inside the game as well ([BSF-Custom-Server #377](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/issues/377)). The privacy policy is live and the game shows its address; pass `https://bsf-server.duckdns.org/privacy`.
-- `-GamePath`: the Steam install's `win32` folder, as for `build.ps1`.
+- `-GamePath`: the Steam install's (or installed community copy's) `win32` folder, as for `build.ps1`.
+- `-FullOnly`: skips the small update file and asset baseline check (for releases that intentionally change `assets\` or `gui\`).
+- `-BaselinePath`: overrides `installer/assets-baseline.json` when testing against another baseline.
 
 **Rebuild the bundle after every commit.** The commit check recompiles the game file, so a bundle built before a commit is out of date. The script refuses a bundle whose game file is older than the last compile. It cannot see source edits that were never compiled.
 
@@ -341,6 +355,18 @@ The script's options:
 - The game wrote **no files** inside the install folder during that run. Its log went to `%APPDATA%\TheBannerSagaFactions\Local Store\logs\`.
 - Running the same setup again over the installed copy reinstalled it in place, in the same folder, with the shortcut kept. It took about 50 seconds.
 - Uninstalling removed the folder, both shortcuts and the "Apps & features" entry. The Steam install was unchanged (every file had the same size and date), and the saves were byte-for-byte the same.
+
+**Small update file measured on 2026-12-30** (`BSF-Client #141`, built from `1.14.0` against the shipped `1.13.0` `assets\` and `gui\` of 2,131 files):
+- One `build-installer.ps1` run produced both `BSF-Client-Setup-1.14.0.exe` (777,826,996 bytes / 741.79 MiB) and `BSF-Client-Update-1.14.0.exe` (8,690,804 bytes / 8.29 MiB).
+- Running `build-installer.ps1` against a Steam copy's `assets\` and `gui\` (2,270 files) stopped with exit code 1 and named `-FullOnly`, without writing an update file.
+- Tested in an isolated app ID and folder under `%LOCALAPPDATA%\Programs\` (leaving an existing `1.13.0` copy untouched):
+  - Refused when the game was not installed (exit code 1, no folder created).
+  - Full install of `1.14.0` reported `DisplayVersion` `1.14.0` and `EstimatedSize` `823440` KB.
+  - Refused when the installed version was too old (`1.14.0` against `minVersion` `1.15.0`, exit code 1, version unchanged).
+  - Upgrading `1.14.0` → `1.15.0` succeeded (exit code 0), updated `DisplayVersion` to `1.15.0`, kept `EstimatedSize` at the full size (`824144` KB), deleted a test file and folder planted in `win32\`, and left all 2,095 `assets\` files and 36 `gui\` files in place.
+  - Reinstalling `1.15.0` over `1.15.0` succeeded (exit code 0, `EstimatedSize` `824171` KB).
+  - Refused when a newer version was already installed (`1.14.0` update against `1.15.0`, exit code 1, version unchanged).
+  - Uninstalling afterwards exited 0 and removed the entire install folder, the Start-menu shortcut, and the uninstall registry entry with no leftovers.
 
 **What a player sees from SmartScreen** (measured with the setup file marked as downloaded):
 1. A window titled **"Windows protected your PC"**: "Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk." The only button is **Don't run**.

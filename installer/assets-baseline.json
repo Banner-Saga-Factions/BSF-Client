@@ -1,0 +1,6 @@
+{
+  "about": "Fingerprint of the art and sound folders (assets/ and gui/) that the small update file expects players to already have. If these folders change, players need the full setup file instead of the small update file.",
+  "minVersion": "1.13.0",
+  "fileCount": 2131,
+  "sha256": "7daffe1cc09b55d47fc1f415ba1cd7565523f2b4d9969505cf27928769ae59aa"
+}

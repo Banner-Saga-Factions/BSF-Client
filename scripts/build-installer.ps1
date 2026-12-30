@@ -1,9 +1,17 @@
-# Builds the Windows setup file for our rebuilt game (BSF-Custom-Server #47, Wave 3a).
+# Builds the Windows setup file and small update file for our rebuilt game (BSF-Custom-Server #47,
+# BSF-Client #141).
 #
 # WHAT THIS DOES: gathers the self-contained game folder made by build.ps1 -Target bundle and the
-# game's art and sound folders (assets\, gui\) from a Steam install into _build\installer-stage\,
-# then has Inno Setup (a free installer maker) pack them into one setup file in _build\installer\.
-# The Steam install is only read, never changed.
+# game's art and sound folders (assets\, gui\) from a Steam install or installed community copy into
+# _build\installer-stage\, then has Inno Setup (a free installer maker) pack them into:
+#   - _build\installer\BSF-Client-Setup-<version>.exe   (full setup file, ~740 MiB)
+#   - _build\installer\BSF-Client-Update-<version>.exe  (small update file, ~20 MiB, win32\ only)
+# The source game folder is only read, never changed.
+#
+# Before building the small update file, the script checks assets\ and gui\ against
+# installer\assets-baseline.json. If art or sound changed, it stops so players are not given a
+# small update that would break the game. Pass -FullOnly when a release intentionally changes
+# assets\ or gui\.
 #
 # WHY: the AIR SDK licence (section 6.1) forbids handing out a program that "runs without
 # installation", so players get a real installer, not a zip. See docs/build-workflow.md,
@@ -32,7 +40,11 @@ param(
     # The Steam install's win32 folder, as in build.ps1. assets\ and gui\ come from the folder above it.
     [string]$GamePath   = "C:\Program Files (x86)\Steam\steamapps\common\The Banner Saga Factions\win32",
     # Inno Setup's command-line compiler. Found automatically when left out.
-    [string]$IsccPath   = ""
+    [string]$IsccPath   = "",
+    # Build only the full setup file (skip the small update file, e.g. when art or sound changed).
+    [switch]$FullOnly,
+    # Path to the art and sound fingerprint file. Defaults to installer\assets-baseline.json.
+    [string]$BaselinePath = ""
 )
 
 $RepoRoot  = Split-Path $PSScriptRoot
@@ -41,9 +53,54 @@ $BundleDir = Join-Path $BuildDir "bundle\win32"
 $VersionFile = Join-Path $BuildDir "bundle\setup-version.txt"
 $StageDir  = Join-Path $BuildDir "installer-stage"
 $InfoFile  = Join-Path $BuildDir "installer-info.txt"
+$UpdateInfoFile = Join-Path $BuildDir "installer-update-info.txt"
 $OutDir    = Join-Path $BuildDir "installer"
 $IssFile   = Join-Path $RepoRoot "installer\bsf-factions.iss"
 $GameRoot  = Split-Path $GamePath
+if (-not $BaselinePath) {
+    $BaselinePath = Join-Path $RepoRoot "installer\assets-baseline.json"
+}
+
+function Get-AssetTreeHash([string]$RootDir) {
+    $entries = [System.Collections.Generic.List[object]]::new()
+    foreach ($folder in @("assets", "gui")) {
+        $dirPath = Join-Path $RootDir $folder
+        $files = Get-ChildItem -LiteralPath $dirPath -Recurse -File
+        foreach ($f in $files) {
+            $rel = $f.FullName.Substring($RootDir.Length).TrimStart('\', '/').Replace('\', '/').ToLowerInvariant()
+            $entries.Add([pscustomobject]@{ Rel = $rel; FullName = $f.FullName; Length = $f.Length })
+        }
+    }
+    $arr = $entries.ToArray()
+    [Array]::Sort($arr, [System.Comparison[object]]{
+        param($a, $b)
+        [string]::CompareOrdinal($a.Rel, $b.Rel)
+    })
+    $hasher = [System.Security.Cryptography.IncrementalHash]::CreateHash([System.Security.Cryptography.HashAlgorithmName]::SHA256)
+    $buf = New-Object byte[] 65536
+    $utf8 = [System.Text.Encoding]::UTF8
+    try {
+        foreach ($e in $arr) {
+            $header = $utf8.GetBytes("$($e.Rel)`0$($e.Length)`n")
+            $hasher.AppendData($header)
+            $fs = [System.IO.File]::OpenRead($e.FullName)
+            try {
+                while (($read = $fs.Read($buf, 0, $buf.Length)) -gt 0) {
+                    $hasher.AppendData($buf, 0, $read)
+                }
+            } finally {
+                $fs.Dispose()
+            }
+        }
+        $hashBytes = $hasher.GetHashAndReset()
+    } finally {
+        $hasher.Dispose()
+    }
+    return @{
+        Sha256    = [BitConverter]::ToString($hashBytes).Replace('-', '').ToLowerInvariant()
+        FileCount = $arr.Length
+    }
+}
 
 # -- Checks ------------------------------------------------------------------------------------
 if (-not (Test-Path $VersionFile)) {
@@ -81,6 +138,33 @@ if ((Test-Path $latestSwf) -and ((Get-Item $bundleSwf).LastWriteTime -lt (Get-It
 foreach ($d in @("assets", "gui")) {
     if (-not (Test-Path (Join-Path $GameRoot $d))) {
         Write-Error "Missing '$d' beside '$GamePath'. Pass -GamePath (the Steam install's win32 folder)."; exit 1
+    }
+}
+
+$baseline = $null
+if (-not $FullOnly) {
+    if (-not (Test-Path $BaselinePath)) {
+        Write-Error "Missing asset baseline at '$BaselinePath'. Restore it or pass -FullOnly."; exit 1
+    }
+    $baseline = Get-Content -Raw -LiteralPath $BaselinePath | ConvertFrom-Json
+    if ($baseline.minVersion -notmatch '^\d+\.\d+\.\d+$' -or
+        $baseline.sha256 -notmatch '^[0-9a-fA-F]{64}$' -or
+        [int]$baseline.fileCount -le 0) {
+        Write-Error "Asset baseline '$BaselinePath' is invalid (expected minVersion, positive fileCount, and 64-hex sha256)."; exit 1
+    }
+    if ([version]$Version -lt [version]$baseline.minVersion) {
+        Write-Error "Version $Version is older than the baseline minimum $($baseline.minVersion) in '$BaselinePath'."; exit 1
+    }
+    Write-Host "Checking assets and gui against $BaselinePath ..."
+    $actual = Get-AssetTreeHash $GameRoot
+    $expectedHash = $baseline.sha256.ToLowerInvariant()
+    if ($actual.FileCount -ne [int]$baseline.fileCount -or $actual.Sha256 -ne $expectedHash) {
+        Write-Error ("The art or sound folders (assets\ and gui\) changed, so a small update file would not be enough.`n" +
+            "Expected: $($baseline.fileCount) files, SHA-256 $expectedHash`n" +
+            "Actual:   $($actual.FileCount) files, SHA-256 $($actual.Sha256)`n" +
+            "Pass -FullOnly to build only the full setup file, or update installer\assets-baseline.json " +
+            "(and raise minVersion) when starting a new baseline.")
+        exit 1
     }
 }
 
@@ -131,3 +215,34 @@ $sizeMib = [math]::Round((Get-Item $setup).Length / 1MB)
 Write-Host ""
 Write-Host "Done. Output: $setup ($sizeMib MiB)" -ForegroundColor Green
 Write-Host "SHA-256: $hash"
+
+if (-not $FullOnly) {
+    $updateInfo = @"
+Factions (The Banner Saga Community Version) - update to version $Version
+
+This small update file updates an already-installed copy (version $($baseline.minVersion) or newer)
+to version $Version. It replaces the program files only and leaves the art, sound,
+saved games, and any Steam copy untouched.
+
+Privacy policy: $PrivacyUrl
+
+When the game starts you will see the HARMAN logo. HARMAN makes
+the Adobe AIR runtime the game is built on, and its free licence requires the logo.
+"@
+    [IO.File]::WriteAllText($UpdateInfoFile, ($updateInfo -replace "`r?`n", "`r`n"), [Text.Encoding]::ASCII)
+
+    Write-Host ""
+    Write-Host "Building the small update file with $IsccPath ..."
+    & $IsccPath /Q "/DAppVersion=$Version" "/DLaunchArgs=$LaunchArgs" "/DStageDir=$StageDir" `
+        "/DInfoFile=$UpdateInfoFile" "/DOutputDir=$OutDir" "/DUpdateOnly=1" `
+        "/DMinBaseVersion=$($baseline.minVersion)" $IssFile
+    if ($LASTEXITCODE -ne 0) { Write-Error "Inno Setup failed for the small update file (ISCC $LASTEXITCODE)."; exit 1 }
+
+    $update = Join-Path $OutDir "BSF-Client-Update-$Version.exe"
+    if (-not (Test-Path $update)) { Write-Error "Inno Setup reported success but wrote no '$update'."; exit 1 }
+    $updateHash = (Get-FileHash -Algorithm SHA256 $update).Hash.ToLower()
+    $updateSizeMib = [math]::Round((Get-Item $update).Length / 1MB)
+    Write-Host ""
+    Write-Host "Done. Output: $update ($updateSizeMib MiB)" -ForegroundColor Green
+    Write-Host "SHA-256: $updateHash"
+}

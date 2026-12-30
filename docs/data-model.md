@@ -173,8 +173,9 @@ One chain, start to finish: **file → `DefResource` → Wrangler → Vars → D
 - **The schema check looks optional but isn't.** Read on its own, `validateThrow` guards on a
   `_validate` function pointer that reads as "maybe wired" — but `GameMainAir` wires it at boot (§1),
   so schema validation really does run. Don't mistake the null-guard for "validation is off."
-- **The 2013 source is stale for these files.** `engine/entity/def/*` and `game/cfg/*` are on the
-  12-file stale list — read the decompile (`_decompiled/scripts/…`), not the 2013 mirror. See
+- **The 2013 source is out of date for these files.** `engine/entity/def/*` and `game/cfg/*` are on the
+  12-file exception list — read `bsf-refs\client-decompiled-as3\…`, not `client-2013-as3\` and not
+  `_decompiled/` (which holds our patches after a build). See
   [`reference-codebases.md`](./reference-codebases.md).
 
 ---

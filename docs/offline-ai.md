@@ -30,12 +30,12 @@ tracked separately.
 ## 2. How to start one
 
 There are two entry points, and both land in the same place — `GameFsm.startAiBattle`
-(`game/session/GameFsm.as:187-197`), which jumps the game to a new state, `AiBattleLoadState`:
+(`game/session/GameFsm.as:193-203`), which jumps the game to a new state, `AiBattleLoadState`:
 
 1. **A hidden keyboard shortcut — `Ctrl+Shift+A`** during play (`game/cfg/GameKeyBinder.as:19-22`). A
    developer trigger; there is no menu button.
 2. **A mod-host command — `start_ai_battle`** over the mod bridge
-   (`GameFsm.as:170-176`). This lets an external helper launch a battle with no new client build; the
+   (`GameFsm.as:170-177`). This lets an external helper launch a battle with no new client build; the
    command's registration and reply mechanics belong to [`mod-bridge.md`](./mod-bridge.md) → "Commands".
 
 The computer's team is a **mirror copy of your own active party.** `AiBattleLoadState`
@@ -79,13 +79,13 @@ multiplayer battle, at the top of every turn each client computes a hash of the 
 the server so the two clients can prove they stayed in step (the "lockstep" contract). Offline there is
 no second client to compare against, so that step is pointless — and the original engine already knew
 how to skip it. `BattleStateNextTurn.handleEnteredState` gates the hash-and-send on
-`battleFsm.isOnline` (`engine/battle/fsm/state/BattleStateNextTurn.as:170-180`): online, it computes
+`battleFsm.isOnline` (`engine/battle/fsm/state/BattleStateNextTurn.as:184-194`): online, it computes
 the hash and sends it; offline, it goes straight to the next turn. The battle-id-seeded dice above that
 gate still apply, so an offline battle is just as reproducible as an online one. One practical upshot:
 with no sync exchange, an offline battle **cannot desync** — the whole class of turn-0 hash-mismatch
 failures that haunts online play simply doesn't exist here. The dispatch that
 routes an AI-controlled side to the AI turn-state (`BattlePartyType.AI` → `BattleStateTurnAi`, gated on
-`BattleFsmConfig.enableAi`, `:60-69`) is also original Stoic code — the offline path was **dormant in
+`BattleFsmConfig.enableAi`, `:74-82`) is also original Stoic code — the offline path was **dormant in
 the engine, not bolted on**. See [`battle-engine.md`](./battle-engine.md#offline-battles--the-ai-path)
 → "Offline battles — the AI path".
 
@@ -97,22 +97,22 @@ When it is the AI side's turn, `BattleStateTurnAi` (`engine/battle/fsm/state/Bat
 drives a planner called `AiModuleDredge`:
 
 1. **A half-second pause** so the turn is watchable, not instant
-   (`BattleStateTurnAi.as:37` — `delayedCall(0.5, …performMove)`). The developer fast-forward used by
+   (`BattleStateTurnAi.as:41` — `delayedCall(0.5, …performMove)`). The developer fast-forward used by
    the match runner shortens it; at normal speed it is half a second ([`match-runner.md`](./match-runner.md)).
-2. **Score every option.** `performMove` (`AiModuleDredge.as:47`) kicks off a per-frame ticker; each
-   tick, `tickAi` (`:81`) takes one more enemy and builds "walk here and hit that enemy" plans for
+2. **Score every option.** `performMove` (`AiModuleDredge.as:49`) kicks off a per-frame ticker; each
+   tick, `tickAi` (`:83`) takes one more enemy and builds "walk here and hit that enemy" plans for
    it (`findPlans`, `AiModuleBase.as:205`), trying the unit's basic strength attack, then its basic
    armor-breaking attack, then, since issue #31, each of its special abilities that hits one enemy
-   (`findSpecialPlans`, `AiModuleDredge.as:132`). A special's plan is kept only if it would take away
+   (`findSpecialPlans`, `AiModuleDredge.as:134`). A special's plan is kept only if it would take away
    some strength or armor. (Spreading the work over frames keeps a big board from hitching.)
-3. **Weigh each plan** (`AiPlan.computeWeight`, `AiPlan.as:340-377`): a plan that **kills** earns a
+3. **Weigh each plan** (`AiPlan.computeWeight`, `AiPlan.as:341-378`): a plan that **kills** earns a
    large fixed bonus (+200); damage counts heavily; a blow hard enough to break a target counts extra;
    hitting an enemy that is already wounded earns more, through the damage score and, since issue #31,
    up to 30 points of focus fire;
    moving far or spending willpower costs a little. Where the unit would end up counts too: standing
    within reach of an enemy's basic attack costs points, having an enemy within reach of its own earns
    a few, and every tile between it and each friend costs 15 (30 for an archer).
-4. **Play the best one.** `chooseBestPlan` (`AiModuleDredge.as:177`) sorts by weight and hands the
+4. **Play the best one.** `chooseBestPlan` (`AiModuleDredge.as:179`) sorts by weight and hands the
    list to `pickPlan`, which takes the top plan (the look-ahead brain below picks differently); if
    nothing can reach an enemy it either steps closer or rests. After the move finishes, another
    half-second pause, then `performAction` uses the chosen attack or special — or `abl_end` /
@@ -286,7 +286,7 @@ issue #31):
 1. Flip the board into pretend mode — `board.fake = true` (`:104`).
 2. Actually execute the attack, and measure how far the target's stat dropped (`:107-111`).
 3. Flip the board back and restore the attacker's position (`:128-130`). If step 2 fails, the error
-   branch now does the same (`:115`); before issue #31 it left the board in pretend mode. The failed
+   branch now does the same (`:119-124`); before issue #31 it left the board in pretend mode. The failed
    imagined attack may still hold up the turn ([#78](https://github.com/Banner-Saga-Factions/BSF-Client/issues/78)).
 
 Three things keep the pretend attack from leaking into the real game:
@@ -301,7 +301,7 @@ Three things keep the pretend attack from leaking into the real game:
   faking (`BattleEntity.as:549-551`), and `Effect` skips its whole kill-handling block in faking mode
   (`Effect.as:235`), so the target only loses strength on the scratch record. The planner decides a
   blow is lethal on its own, by **arithmetic** — if the imagined strength damage equals or exceeds the
-  target's remaining strength, it sets the plan's `killed` flag (`AiPlan.as:116-125`). (Until issue #31
+  target's remaining strength, it sets the plan's `killed` flag (`AiPlan.as:123-126`). (Until issue #31
   it needed the damage to *exceed* it, so an exact kill went unrewarded.) (The "killing effect in
   fake" throw at `Effect.as:241` is a defensive assertion that does not fire during scoring.)
 
@@ -317,19 +317,19 @@ matchups. Pointed at an arbitrary player party it crashed, so the fork adds **th
 
 | Crash | Cause in the original | Guard |
 | ----- | --------------------- | ----- |
-| Unit with no basic strength/armor attack (e.g. a Shieldbanger) | the code reads the attack's id without checking it exists | `AiModuleBase.as:58-64` — treat a missing attack as "not a bow", leave it null |
-| Scenery prop on the board (e.g. a pole) | props are alive but carry no combat stats, so the plan math asks for an ARMOR stat that isn't there | `AiModuleBase.as:176-181` — skip any board entity without an ARMOR stat |
-| Enemy unit with no strength attack | the counter-threat math reads a missing attack before its own guard runs | `AiPlan.as:278-279` — compute that term null-safely |
+| Unit with no basic strength/armor attack (e.g. a Shieldbanger) | the code reads the attack's id without checking it exists | `AiModuleBase.as:64` — treat a missing attack as "not a bow", leave it null |
+| Scenery prop on the board (e.g. a pole) | props are alive but carry no combat stats, so the plan math asks for an ARMOR stat that isn't there | `AiModuleBase.as:181` — skip any board entity without an ARMOR stat |
+| Enemy unit with no strength attack | the counter-threat math reads a missing attack before its own guard runs | `AiPlan.as:279-280` — compute that term null-safely |
 
 **Then issue #31 fixed how it sees the board.** Read from the code first, then measured with the match
 runner ([`match-runner.md`](./match-runner.md)). Each fix is tagged `[Inference] BSF-Client #31`:
 
 | What was wrong | Effect on play | Fix |
 | -------------- | -------------- | --- |
-| The "is that unit within reach?" test left out both ends of an attack's range. A basic melee attack reaches 0 to 1 tiles, so no distance ever passed; a bow (2 to 5) only counted at 3 and 4. | It could not see the danger of standing next to an enemy melee unit, nor the chance to threaten one, so it walked into free kills. | Both ends count, as in the game's own rule (`BattleAbilityValidation.validate`) — `AiPlan.as:282` and the test below it |
-| A kill needed damage *greater than* the target's strength. | A blow that took a target to exactly 0 got no kill bonus. | Damage equal to the remaining strength counts — `AiPlan.as:118` |
-| The unit taking its turn was in its own friends list. | It was marked down for every step away from its own square. | Leave it out — `AiModuleBase.as:187-191` |
-| The "rest here or walk closer" check added the enemy term twice and never counted friends. | That choice ignored where friends stood. | Enemies plus friends — `AiPlan.as:242` |
+| The "is that unit within reach?" test left out both ends of an attack's range. A basic melee attack reaches 0 to 1 tiles, so no distance ever passed; a bow (2 to 5) only counted at 3 and 4. | It could not see the danger of standing next to an enemy melee unit, nor the chance to threaten one, so it walked into free kills. | Both ends count, as in the game's own rule (`BattleAbilityValidation.validate`) — `AiPlan.as:291` and the test below it |
+| A kill needed damage *greater than* the target's strength. | A blow that took a target to exactly 0 got no kill bonus. | Damage equal to the remaining strength counts — `AiPlan.as:123` |
+| The unit taking its turn was in its own friends list. | It was marked down for every step away from its own square. | Leave it out — `AiModuleBase.as:191` |
+| The "rest here or walk closer" check added the enemy term twice and never counted friends. | That choice ignored where friends stood. | Enemies plus friends — `AiPlan.as:247` |
 
 Plus one new term, **focus fire** (`WEIGHT_FOCUS`, `AiPlan.as:51` and `:199`): up to 30 points, in
 proportion to the share of strength the target has already lost, on strength and armor attacks alike. Each

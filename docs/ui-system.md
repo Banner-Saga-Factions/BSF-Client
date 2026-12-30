@@ -10,7 +10,7 @@ the buttons, bars, and popups layered over a battle).
 
 > **Depth note.** This is an architecture narrative, not a per-class reference. It names the load-bearing
 > classes and cites the rest so you can open them yourself. Every path is under
-> `_decompiled/scripts/` (the generated full source — see [`architecture.md`](./architecture.md)), and
+> `bsf-refs\client-decompiled-as3\` (see [`reference-codebases.md`](./reference-codebases.md)), and
 > line numbers are spot-checked but drift when the SWF is re-decompiled; treat them as "look near here."
 > Anything read off decompiled code rather than traced end-to-end is marked `[Inference]`.
 

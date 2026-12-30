@@ -21,7 +21,7 @@ Key patch files (a representative subset — the full inventory is [`docs/patch-
 | `src/game/session/states/PreAuthState.as` | Steam proof first, as stock; when Steam gives nothing usable (not running, no proof, proof refused or unchecked), asks "Couldn't sign in with Steam" with [Sign in with Discord] [Quit], or [Try Steam again] [Sign in with Discord] when the server couldn't check Steam (#97) — never moves to Discord by itself (#96). Skips Steam when the saved choice (`signin_route`) is Discord |
 | `src/game/session/states/DiscordSignIn.as` | New — the Discord sign-in (BSF-Client #2): code on screen, browser opened, "done yet?" every two seconds, then the ordinary sign-in with `password = "discord:<key>"`. Also owns the saved choice and the way back to Steam (#96). `StartState.as` and `AuthState.as` route Steam failures to PreAuthState's question. Flow and routes: [`docs/wire-protocol.md`](./docs/wire-protocol.md) → "Discord sign-in" |
 | `src/engine/mod/ModBridge.as` | New — NativeProcess event bus to an external mod host (`mods/host.json` names it, or `mods/host.exe`); newline-delimited JSON over stdin/stdout, command registry, restart/shutdown lifecycle, secret-field redaction |
-| `src/engine/mod/ModBattleControl.as` | New — the `battle_state` / `battle_deploy_ready` / `battle_end_turn` / `battle_move` / `battle_attack` bridge commands; enough to play a whole battle without a mouse, and the control channel for testing the client ([`docs/driving-the-client.md`](./docs/driving-the-client.md) → "Two channels") |
+| `src/engine/mod/ModBattleControl.as` | New — the `battle_state` / `battle_deploy_ready` / `battle_end_turn` / `battle_move` / `battle_attack` / `set_game_speed` / `set_ai_brain` / `set_ai_sides` bridge commands; enough to play a whole battle without a mouse, and the control channel for testing the client ([`docs/driving-the-client.md`](./docs/driving-the-client.md) → "Two channels") |
 | `src/engine/core/http/HttpAction.as` | Patched decompile — taps every outbound request (`doSend`) and raw response (`onResponseReceived`) into `ModBridge`; lazy-starts the host on first txn |
 | `META-INF/AIR/application.xml` | **Planned — not yet applied.** Remove the Steamworks ANE for mobile targets |
 
@@ -29,10 +29,12 @@ Key patch files (a representative subset — the full inventory is [`docs/patch-
 
 `_decompiled/` is only the build input. To **read** original client code while deciding what to patch, use the read-only mirrors at `%USERPROFILE%\Code\bsf-refs\` — never edit them, never copy them into this repo:
 
-- `client-2013-as3\` — **default reference**: readable 2013 Stoic source (real parameter names + original comments).
-- `client-decompiled-as3\` — the shipped SWF decompiled; read when a class is post-2013 (absent from the 2013 source) or is one of the 12 files where 2013 is stale (battle `fsm/`+`board/`, `entity/def/`, `game/cfg/`, `Op.as`).
+- `client-decompiled-as3\` — **default reference**: the shipped SWF decompiled. Read it for what the original game does, and start patches from it.
+- `client-2013-as3\` — Stoic's 2013 source. Open it as well when a name, a reason or an oddly empty function is unclear, except for the 12 files where it is out of date (battle `fsm/`+`board/`, `entity/def/`, `game/cfg/`, `Op.as`).
 
-There are four AS3 trees total — one editable (`src/` + generated `_decompiled/`) and three read-only mirrors. See [`docs/reference-codebases.md`](./docs/reference-codebases.md) for the full four-tree map, the 12-stale-file list, and the "which mirror do I read?" decision tree.
+Don't look up original behaviour in `_decompiled/`: after a build it holds our own patches.
+
+There are four AS3 trees total — one editable (`src/` + generated `_decompiled/`) and three read-only mirrors. See [`docs/reference-codebases.md`](./docs/reference-codebases.md) for the full four-tree map, the list of the 12 out-of-date files, and the "which tree do I read?" decision tree.
 
 ## Documentation conventions
 

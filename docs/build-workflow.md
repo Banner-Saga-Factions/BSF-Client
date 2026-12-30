@@ -9,7 +9,7 @@ End-to-end build and packaging for `bsf-client`. For why the repo uses a patch-o
 ```powershell
 .\scripts\decompile.ps1        # 1. JPEXS → _decompiled/  (~1,272 .as files)
 .\scripts\apply-patches.ps1    # 2. src/   → _decompiled/  (overlay patches)
-.\scripts\build.ps1            # 3. amxmlc + adt → _build/  (.air, .apk, .ipa)
+.\scripts\build.ps1            # 3. amxmlc → _build\app.game.air.swf  (add -Package for .air, .apk or .ipa)
 ```
 
 All three scripts are PowerShell — the project is Windows-first. Mac users with HARMAN AIR SDK can run the same scripts under PowerShell Core.
@@ -120,30 +120,31 @@ To add a new patch: drop a file at `src/<same-package-path>/<ClassName>.as` and 
 
 ## Step 3 — `build.ps1`
 
-Two phases.
+Two phases. Packaging is optional: a plain `.\scripts\build.ps1` stops after Phase A (the compile) and leaves `_build\app.game.air.swf` ready for `run-adl.ps1`. Pass `-Package` to run Phase B too (for example `.\scripts\build.ps1 -Package`, `.\scripts\build.ps1 -Target android -Package`, or `.\scripts\build.ps1 -Target ios -Package`), or pass `-Target bundle`, which turns packaging on automatically.
 
 ### Phase A — `amxmlc` compile
 
 ```
-amxmlc -source-path=_decompiled -output=_build/bsf.swf _decompiled/GameMainAir.as
+amxmlc -swf-version=20 -source-path _decompiled\scripts -output _build\app.game.air.swf _decompiled\scripts\GameMainAir.as
 ```
 
 The compiler walks every `.as` file referenced from `GameMainAir.as`, transitively. Compile time: 20–40 seconds.
 
-### Phase B — `adt` package
+### Phase B — `adt` package (optional)
 
 ```
-adt -package -storetype pkcs12 -keystore SIGNING_KEY.p12 \
-    -target <target> _build/<output> META-INF/AIR/application.xml _build/bsf.swf assets/ gui/
+adt -package [-target <flag>] -storetype pkcs12 -keystore SIGNING_KEY.p12 `
+    _build\<output> META-INF\AIR\application.xml _build\app.game.air.swf
 ```
 
 Per target:
 
-| Target  | Output           | adt `-target` flag                                     |
-| ------- | ---------------- | ------------------------------------------------------ |
-| Windows | `_build/bsf.air` | `air` (cross-platform) or `native` (Windows installer) |
-| Android | `_build/bsf.apk` | `apk` or `apk-debug`                                   |
-| iOS     | `_build/bsf.ipa` | `ipa-ad-hoc` or `ipa-app-store`                        |
+| Target  | Output                   | adt `-target` flag                                                                                 |
+| ------- | ------------------------ | -------------------------------------------------------------------------------------------------- |
+| Windows | `_build\BSFFactions.air` | *(omitted — default `.air` package; no sound — see "Windows self-contained bundle" below)*         |
+| Bundle  | `_build\bundle\win32`    | `bundle` (`-arch x86`; self-contained Windows folder with sound — see "Windows self-contained bundle" below) |
+| Android | `_build\BSFFactions.apk` | `apk-debug`                                                                                        |
+| iOS     | `_build\BSFFactions.ipa` | `ipa-debug` (also needs `-provisioning-profile` added to the script)                               |
 
 ## Audio & the FMOD ANE
 
@@ -252,10 +253,10 @@ The hard-won, reusable parts of the recipe (these cost a session to rediscover t
 
 ## Per-target build notes
 
-### Windows (`-target air`)
+### Windows (plain `.air` package)
 
 - Produces a `.air` file. The installer asks the user to install Adobe AIR if not present, then unpacks under `%PROGRAMFILES%`.
-- For a one-click installer, use `-target native` (produces `.exe` on Windows).
+- For a one-click installer, build the bundle below and make the setup file from it.
 - **A `.air` file cannot carry the sound and Steam add-ons** (error 112). For a build with sound, use the bundle below.
 
 ### Windows self-contained bundle (`build.ps1 -Target bundle`)
@@ -351,7 +352,7 @@ Release notes must explain this and give the SHA-256 fingerprint, so players can
 
 **Before publishing**, which is a separate step: build the bundle with the real certificate rather than a test one (the setup file itself stays unsigned), and pass `-LaunchArgs ""` and the privacy-policy address.
 
-### Android (`-target apk`)
+### Android (`-target apk-debug`)
 
 **Remove the Steamworks ANE before packaging:**
 
@@ -360,7 +361,7 @@ In `META-INF/AIR/application.xml`, delete or comment out the `<extensionID>` blo
 - Sign with the standard Android debug key (`adt -certificate -cn debug 2048-RSA android-debug.p12 debug`) for sideloading; production releases need a real Play Store key.
 - The `bsf://` URL scheme registration **would** be added for Android via an `<android><manifestAdditions>` block — **planned; not yet in the committed descriptor** (`META-INF/AIR/application.xml` has no `<android>` block today).
 
-### iOS (`-target ipa-app-store`)
+### iOS (`-target ipa-debug`)
 
 - Requires an Apple Developer account, a provisioning profile (`.mobileprovision`), and an `iOS Distribution` `.p12`.
 - Same Steamworks-ANE-removal step as Android.

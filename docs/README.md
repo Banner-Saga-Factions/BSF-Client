@@ -50,7 +50,7 @@ Architecture, build workflow, wire protocol, and reference material for the patc
 ### "I'm working on Discord/mobile crossplay"
 
 1. `bsf-server/misc/Findings-Client-ActionScript-Crossplay.md` ([local](../../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md)) — especially Item 6 (mobile OS branches).
-2. [`reference-codebases.md`](./reference-codebases.md) — find each class you'll touch in either the 2013 source or the decompile.
+2. [`reference-codebases.md`](./reference-codebases.md) — read each class in the shipped decompile (`client-decompiled-as3\`) and open the 2013 source alongside it when names or comments are unclear.
 3. [`wire-protocol.md`](./wire-protocol.md) → "Discord sign-in" — how the game signs in without Steam today.
 4. `bsf-server/misc/Plan-Enable-Mobile-Windows-Crossplay.md` ([local](../../bsf-server/misc/Plan-Enable-Mobile-Windows-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Plan-Enable-Mobile-Windows-Crossplay.md)) — server-side prerequisites.
 
@@ -76,8 +76,8 @@ The deepest pre-existing client analysis is `bsf-server/misc/Findings-Client-Act
 
 Read-only reference codebases live alongside `BSF/` at `%USERPROFILE%\Code\bsf-refs\`:
 
-- `client-2013-as3` — original 2013 Stoic source (385 files, **default reference**).
-- `client-decompiled-as3` — JPEXS decompile of the shipped SWF v1.10.51 (1,113 files, authoritative for the 12-stale-file exception list).
+- `client-decompiled-as3` — JPEXS decompile of the shipped SWF v1.10.51 (1,113 files, **default reference** for what the shipped game does, starting patches, and comparing patched files).
+- `client-2013-as3` — original 2013 Stoic source (385 files; open alongside the decompile when a name, a reason or an oddly empty function is unclear, except for the 12 out-of-date files).
 - `client-swf-and-ane` — raw decompile inputs.
 
 See [`reference-codebases.md`](./reference-codebases.md) for the decision tree.

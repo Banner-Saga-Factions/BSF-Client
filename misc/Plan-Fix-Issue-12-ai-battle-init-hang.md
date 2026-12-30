@@ -407,11 +407,14 @@ parent submodule bump) is deferred.
 2. Find the **throwing** frame and the **originating** frame. So far the throwing class is always in
    `app.game.air.swf` (decompiled under `_decompiled/scripts/...`), even when called from the gui-SWF
    `GuiInitiative`. That class is patchable the normal way.
-3. Add a **minimal, behavior-preserving** null guard (skip the optional work; never change real logic). Match
-   the existing decompiled style; keep the overlay byte-identical to `_decompiled` except the guard.
-4. Overlay path mirrors the package: `src/<pkg path>.as` → `apply-patches.ps1` copies to
-   `_decompiled/scripts/<pkg path>.as`. Verify with `diff _decompiled/scripts/<f> src/<f>` (only your change)
-   and an `awk` brace count.
+3. Add a **minimal, behavior-preserving** null guard (skip the optional work; never change real logic). Start
+   from and match `bsf-refs\client-decompiled-as3\<package path>.as`; keep the overlay byte-identical to it
+   except the guard.
+4. Overlay path mirrors the package: `src/<package path>.as` → `apply-patches.ps1` copies to
+   `_decompiled/scripts/<package path>.as`. To verify what changed, compare `src/<package path>.as` with
+   `%USERPROFILE%\Code\bsf-refs\client-decompiled-as3\<package path>.as` (which has no `scripts\` level) —
+   never with `_decompiled/`, because the build copies our patches there and the diff shows nothing. Also run
+   an `awk` brace count.
 5. Rebuild → copy SWF → `run-adl.ps1` → repro → paste newest log. Repeat.
 6. Escalate to **Phase 3** only if a crash is genuinely _inside_ the gui-SWF `GuiInitiative` with no
    `app.game.air.swf` choke point to guard.

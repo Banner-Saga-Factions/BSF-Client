@@ -149,7 +149,7 @@ Two commands are built in (`createBuiltins`, `:652-665`):
 - **`ping`** → replies `"pong"`.
 - **`set_spectator`** → sets the `spectatorMode` flag (see §7).
 
-The registry is static and additive, so **more commands can be registered at runtime**, and eight are —
+The registry is static and additive, so **more commands can be registered at runtime**, and nine are —
 all when the top-level game state is built (`GameFsm.as:171` and `:183`):
 
 | Command | What it does | Replies with |

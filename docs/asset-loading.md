@@ -8,8 +8,8 @@ not baked into the app. [`ui-system.md`](./ui-system.md) shows the UI *asking* f
 URL, turns the bytes into a usable object, tracks when a batch is ready, and lets go of it when a scene ends (which [frees nothing today](./architecture.md#memory-loaded-art-is-never-freed)).
 It is consumed by far more than the UI: the battle board, animations, and sound all pull through the same path.
 
-> **Depth note.** Architecture narrative, not a per-class reference. Paths are under `_decompiled/scripts/`
-> (the generated full source); line numbers are spot-checked but drift on re-decompile — treat them as "look
+> **Depth note.** Architecture narrative, not a per-class reference. Paths are under
+> `bsf-refs\client-decompiled-as3\` (see [`reference-codebases.md`](./reference-codebases.md)); line numbers are spot-checked but drift on re-decompile — treat them as "look
 > near here." `[Inference]` marks anything read off the decompile rather than traced end-to-end.
 
 ## Two managers, not a singleton

@@ -4,7 +4,7 @@ How the client runs a battle: the FSM that drives both players' lockstep turns, 
 
 This doc covers the **client** side. The server's authoritative battle state and endgame logic live in `bsf-server/src/services/battle/Battle.ts` ([local](../../bsf-server/src/services/battle/Battle.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/services/battle/Battle.ts)) — see `bsf-server/docs/gameFlow.md` ([local](../../bsf-server/docs/gameFlow.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/gameFlow.md)) and `bsf-server/docs/ARCHITECTURE.md` → "3. Battle Service" ([local](../../bsf-server/docs/ARCHITECTURE.md#3-battle-service-srcservicesbattle) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/ARCHITECTURE.md#3-battle-service-srcservicesbattle)).
 
-> **12-stale-file caveat:** the shipped `BattleBoard`, `BattleStateInit`, `BattleStateDeploy`, `BattleFsmConfig`, `BattleTurnOrder`, and `Op.as` are in the [12-stale-file exception list](./reference-codebases.md#prefer-2013-source-over-decompile--except-for-12-files) — read the JPEXS decompile under `bsf-refs\client-decompiled-as3\engine\battle\`, not the 2013 source for those files.
+> **12-file exception caveat:** read `bsf-refs\client-decompiled-as3\` by default. The shipped `BattleBoard`, `BattleStateInit`, `BattleStateDeploy`, `BattleFsmConfig`, `BattleTurnOrder`, and `Op.as` are on the [12-file exception list](./reference-codebases.md#where-the-2013-source-is-out-of-date--the-12-file-exception-list) where `client-2013-as3\` is out of date, so do not use the 2013 source for those files.
 
 ## Battle FSM — `BattleFsm`
 
@@ -68,7 +68,7 @@ override public function startFsm(param1:Object) : void
 | `BattlePartyType` | Enum: `Player`, `Ai`, etc.                                                        |
 | `BattleFacing`    | Direction the unit faces — affects shield bonuses.                                |
 
-`BattleBoard` is the most-changed-since-2013 file in the codebase; the 2013 source under `client-2013-as3` is stale. Always read the decompile.
+`BattleBoard` is the most-changed-since-2013 file in the codebase; the 2013 source under `client-2013-as3\` is out of date. Always read `bsf-refs\client-decompiled-as3\`.
 
 ## Entity ID format — the lockstep contract
 
@@ -239,6 +239,6 @@ If `hashStr` differs between clients, walk the per-entity lines until you find t
 - `bsf-server/docs/gameFlow.md` ([local](../../bsf-server/docs/gameFlow.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/gameFlow.md)) — server-side battle lifecycle prose (`pushData` order, endgame computation, renown formula).
 - `bsf-server/docs/dataStructures.md` ([local](../../bsf-server/docs/dataStructures.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/dataStructures.md)) — wire-format DTOs (some battle messages are WIP).
 - `bsf-server/misc/Findings-Client-ActionScript-Crossplay.md` ([local](../../bsf-server/misc/Findings-Client-ActionScript-Crossplay.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/misc/Findings-Client-ActionScript-Crossplay.md)) Items 4–5 — entity IDs, DJB hash, long-poll behavior.
-- [`reference-codebases.md`](./reference-codebases.md) — why battle code is read from `client-decompiled-as3` and not `client-2013-as3`.
+- [`reference-codebases.md`](./reference-codebases.md) — why `client-decompiled-as3\` is the default reference and which 12 files are out of date in `client-2013-as3\`.
 
 Drafted with Claude (Anthropic); reviewed by Richard Leyba Tejada.

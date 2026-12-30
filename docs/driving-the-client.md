@@ -638,6 +638,12 @@ named tile, have it swing at another unit, and step the turns along deterministi
 on the countdown ring. A tile the player could not have clicked, or an attack the game would not have
 allowed, comes back refused with a reason rather than half-happening.
 
+Four more commands control offline runs: `set_spectator` flips the spectator flag (built in alongside
+`ping`), `set_game_speed` fast-forwards an offline battle clock from 1× to 8×, `set_ai_brain` picks the
+offline computer's brain (`dredge` or `search`, per side, plus near-best margin and seed), and
+`set_ai_sides` lets the computer play the player's side too (AI vs AI). See
+[`mod-bridge.md`](./mod-bridge.md) §5 for every command and its replies.
+
 **The first four were measured working 2026-08-23**, in the real game rather than a test harness. The
 game log for that run shows the whole path: the helper starting
 (`ModBridge started host: …node.exe host.js`, so the descriptor works), its own lines coming back tagged

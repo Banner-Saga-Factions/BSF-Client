@@ -122,7 +122,7 @@ A large share of the `src/` overlay is not behavior at all — it's **decompiler
 | `game/`   | The game layer on top of `engine/`: config, the `GameFsm` states, server-bound actions, UI views, saga (campaign). |
 | `tbs/`    | Wire-format data mirrors — match the server's `tbs.srv.*` packages 1:1. |
 | `lib/`    | Third-party libraries (Starling, tweens, JSON). Read-only. |
-| `src/`    | **Our** patch overlays (33 files) — see [`patch-inventory.md`](./patch-inventory.md). |
+| `src/`    | **Our** patch overlays (75 `.as` files, plus 3 font files) — see [`patch-inventory.md`](./patch-inventory.md). |
 
 Class-level pointers are in [`subsystem-index.md`](./subsystem-index.md) ("Where do I look for X?").
 

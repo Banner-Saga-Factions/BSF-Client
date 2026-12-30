@@ -4,7 +4,7 @@
 
 A package-by-package map of notable classes in the shipped client (1,113 files under `bsf-refs\client-decompiled-as3\`). One line per class. Crossplay-relevant patch points marked with **★**.
 
-For mirror selection (decompile vs 2013 source) and the 12-stale-file caveat, see [`reference-codebases.md`](./reference-codebases.md). Paths are relative to `bsf-refs\client-decompiled-as3\` (decompile) and `bsf-refs\client-2013-as3\game\code\client\` (2013 source).
+Read `bsf-refs\client-decompiled-as3\` by default; open `client-2013-as3\` alongside it only when a name, a reason or an oddly empty function is unclear (except the 12 out-of-date files). For the full rule and the 12-file exception list, see [`reference-codebases.md`](./reference-codebases.md). Paths are relative to `bsf-refs\client-decompiled-as3\` (decompile) and `bsf-refs\client-2013-as3\game\code\client\` (2013 source).
 
 ## Root files (decompile only)
 
@@ -39,7 +39,7 @@ For mirror selection (decompile vs 2013 source) and the 12-stale-file caveat, se
 
 ## `engine/battle/` — battle internals
 
-Battle code has the most 12-stale-file exceptions; **read decompile for the files marked †**.
+Battle code has the most 12-file exceptions; for files marked **†**, `client-2013-as3\` is out of date, so use only `client-decompiled-as3\`.
 
 | Class                                                                                                                      | Role                                                                                                                                            | Decompile path                                        | 2013 path                                                            |
 | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
@@ -135,7 +135,7 @@ Despite the name, **`game/entity/` does not hold the entity model** — it holds
 | `tbs/srv/battle/data/` | Battle message DTOs (`BattleReadyData`, `BattleDeployData`, `BattleSyncData`, `BattleMoveData`, `BattleActionData`, `BattleKilledData`, `BattleFinishedData`). Authoritative when a Fiddler capture or `bsf-server/docs/dataStructures.md` ([local](../../bsf-server/docs/dataStructures.md) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/docs/dataStructures.md)) is ambiguous. |
 | `tbs/srv/db/models/`   | Other DTOs (`AccountData`, `RankingData`, `RosterData`, etc.).                                                                                                                                                                                                                                      |
 
-Both subpackages have `lib.game/src/tbs/srv/...` mirrors in `client-2013-as3` — these are unmodified post-2013, so the 2013 source is preferred for readability.
+Both subpackages have `lib.game/src/tbs/srv/...` mirrors in `client-2013-as3` — these did not change after 2013, so `client-2013-as3\` is safe to open alongside `client-decompiled-as3\` when names or comments are unclear.
 
 ## `lib/` — third-party libraries
 

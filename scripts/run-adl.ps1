@@ -151,7 +151,10 @@ if (-not $serverUp) {
     Write-Host "WARNING: nothing is listening on localhost:8082 - start ..\bsf-server\start-server.bat first." -ForegroundColor Yellow
 }
 
-# Same arguments launch-game-1p.ps1 passes to the captive .exe, minus --developer: see below.
+# Same arguments launch-game-1p.ps1 passes to the captive .exe, with three differences:
+#   - --developer is dropped (see below).
+#   - --steam is false here (unless -WithSteam is passed) and true in launch-game-1p.ps1.
+#   - --versus_start is passed only for -Landing versus.
 #
 # THE RUN MODE HAS TO END UP AS "FACTIONS", OR THE GAME STOPS AT THE MAIN MENU.
 # Several arguments set that one value and the last one given wins, so what matters is not which
@@ -179,7 +182,7 @@ if ($SteamId -ne "none") {
     $gameArgs += @("--steam_id", $SteamId)
 }
 if (-not $WithSteam) {
-    $gameArgs += @("--steam", "false")
+    $gameArgs += @("--steam", "false") # The Steam add-on is stripped when running under adl, so the game uses its stand-in.
 }
 if ($Landing -eq 'versus') {
     $gameArgs += @("--versus_start")

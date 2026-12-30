@@ -41,10 +41,13 @@ test('the IDs that tie versions and saved games together are unchanged', () => {
   assert.ok(read('META-INF/AIR/application.xml').includes('<id>TheBannerSagaFactions</id>'));
 });
 
-test('an update removes the two old shortcuts, and nothing else', () => {
+test('a new version removes the two old shortcuts, and the small update file also the old program files', () => {
   assert.deepStrictEqual(section('InstallDelete'), [
     `Type: files; Name: "{userprograms}\\${OLD_NAME}.lnk"`,
     `Type: files; Name: "{userdesktop}\\${OLD_NAME}.lnk"`,
+    '#ifdef UpdateOnly',
+    'Type: filesandordirs; Name: "{app}\\win32\\*"',
+    '#endif',
   ]);
 });
 

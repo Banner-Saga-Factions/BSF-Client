@@ -11,6 +11,14 @@ been removed. Get the current setup file from
 
 ## [Unreleased]
 
+### A small update file replaces only the program
+
+One build now produces both the full setup file (~742 MiB) and a small update file (~8 MiB) that replaces only the program files while leaving art, sound, and saved games untouched.
+
+The update file refuses to run if the game is missing, older than the supported base version, or already newer than the update, and tells the player where to get the full setup file instead. The build also stops if art or sound changed since the saved baseline, so players are not offered an incomplete update. Uninstalling after an update still removes the whole game, and Windows shows the full installed size.
+
+*Technical:* `installer/assets-baseline.json`, `installer/bsf-factions.iss` (`UpdateOnly` mode and `[Code]` checks), `scripts/build-installer.ps1` (`Get-AssetTreeHash`, `-FullOnly`, `-BaselinePath`), `tests/update-installer.test.js`, `docs/build-workflow.md`. #141.
+
 ## [1.14.0] - 2026-12-27
 
 [Released](https://github.com/Banner-Saga-Factions/BSF-Client/releases/tag/client-v1.2) as a setup file for Windows.

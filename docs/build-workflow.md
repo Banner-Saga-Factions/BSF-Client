@@ -303,29 +303,35 @@ That one command compiles the game, then runs `scripts/build-anes.ps1`, then pac
 ```powershell
 $env:AIR_HOME = "C:\AirSDK\AIRSDK_51.3.2"
 .\scripts\build.ps1 -Target bundle
-.\scripts\build-installer.ps1
+.\scripts\build-installer.ps1 -GamePath "$env:LOCALAPPDATA\Programs\tbs_factions_strand\win32"
 ```
+
+`-GamePath` here names an installed community copy, whose art and sound match the saved baseline described below. An unmodified Steam copy, the default, does not match, and the script stops.
 
 The script copies the bundle, plus `assets\` and `gui\` from the Steam install or an installed community copy (only read), into `_build\installer-stage\`. It then writes two files into `_build\installer\` and prints both SHA-256 fingerprints:
 
-- `BSF-Client-Setup-<version>.exe` — the full setup file (about 742 MiB), for new installs or after art or sound change.
-- `BSF-Client-Update-<version>.exe` — the small update file (about 8 MiB), which replaces only `win32\` on an already-installed copy.
+- `BSF-Client-Setup-<version>.exe`: the full setup file (about 742 MiB), for new installs or after art or sound change.
+- `BSF-Client-Update-<version>.exe`: the small update file (about 8 MiB), which replaces only `win32\` on an already-installed copy.
 
-Before building the small update file, the script checks `assets\` and `gui\` against `installer/assets-baseline.json` (which records the minimum base version, file count and combined SHA-256 fingerprint of the art and sound folders). If those folders differ, the script stops so players are never given a small update that would break the game. Use `-FullOnly` when a release intentionally changes art or sound; update `installer/assets-baseline.json` and raise `minVersion` when starting a new baseline.
+Before building the small update file, the script checks `assets\` and `gui\` against `installer/assets-baseline.json` (which records the minimum base version, file count and combined SHA-256 fingerprint of the art and sound folders). If those folders differ, the script stops so players are never given a small update that would break the game. Each run first deletes an earlier small update file of the same version.
 
-**What the small update file checks.** It shares the same app ID and install folder as the full setup file, and hides the folder-picker page. Before installing, it checks Windows' uninstall record and refuses (naming `BSF-Client-Setup-<version>.exe` and `https://bsf-server.duckdns.org/download`) when:
+**When a release changes art or sound on purpose,** build it with `-FullOnly`. The script then prints the new `fileCount` and `sha256`. Put both in `installer/assets-baseline.json`, and set `minVersion` to that release's version. Nothing checks that `minVersion` was raised, and if it was not, the next small update file accepts players who still have the old art.
+
+**What the small update file checks.** It shares the same app ID and install folder as the full setup file, and hides the folder-picker page. Before installing, it checks Windows' uninstall record and refuses, giving `https://bsf-server.duckdns.org/download` as the place to get the full setup file, when:
 - the game is not installed yet, or its `assets\` or `gui\` folder is missing;
-- the installed version is older than `minVersion` (or cannot be read);
+- the installed version is older than `minVersion`, or is not three numbers;
 - a newer version than the update is already installed.
 
-Reinstalling the same version is allowed for repair. During an update, old contents inside `win32\` are cleared before the new files are copied in (a packaged AIR bundle stops starting if only its game file is swapped), and Windows' reported install size is refreshed to the full game folder size so "Apps & features" does not drop to the size of the update.
+It also refuses a folder given on the command line (`/DIR=`) that is not the installed game's.
+
+Reinstalling the same version is allowed for repair. During an update, Setup offers to close the game if it is running, and old contents inside `win32\` are cleared before the new files are copied in (a packaged AIR bundle stops starting if only its game file is swapped), and Windows' reported install size is refreshed to the full game folder size so "Apps & features" does not drop to the size of the update.
 
 **The version** is `NUMBER` in `src/game/cfg/SetupVersion.as`, and nowhere else. The game compares it with the newest one the server names, so a setup file with another number would make the game wrong about itself. `build.ps1` reads it from the source it compiles and writes it to `_build\bundle\setup-version.txt`; `build-installer.ps1` takes it from there and has no option for it. It must be above the original game's `1.10.51`, which the game's descriptor keeps.
 
 **The order when publishing a version.** The server's answer is what makes every installed game say "a newer version is out", so the files must already be there:
 1. Raise `NUMBER`, commit, and build the bundle, full setup file, and small update file from that commit (or pass `-FullOnly` if art or sound changed).
 2. Publish the setup file (and the small update file, if built) on GitHub Releases.
-3. Only then change `bsf-server/src/installerRelease.ts` ([local](../../bsf-server/src/installerRelease.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/installerRelease.ts)) with both files' fingerprints (or only the full setup file for a `-FullOnly` release) and deploy the server.
+3. Only then change `bsf-server/src/installerRelease.ts` ([local](../../bsf-server/src/installerRelease.ts) | [GitHub](https://github.com/Banner-Saga-Factions/BSF-Custom-Server/blob/main/bsf-server/src/installerRelease.ts)) with the full setup file's release tag, file name, version and fingerprint, and deploy the server. That file has room for one download only, so it cannot name the small update file.
 4. After publishing and deploying, search both repositories for the old version number, the old launch options, and phrases such as "not built yet" or "no released game", and correct what the release made false. The 1.14.0 release made two sentences false that nobody had edited.
 
 The script's options:
@@ -367,6 +373,11 @@ The script's options:
   - Reinstalling `1.15.0` over `1.15.0` succeeded (exit code 0, `EstimatedSize` `824171` KB).
   - Refused when a newer version was already installed (`1.14.0` update against `1.15.0`, exit code 1, version unchanged).
   - Uninstalling afterwards exited 0 and removed the entire install folder, the Start-menu shortcut, and the uninstall registry entry with no leftovers.
+- After those runs, the way `win32\` is cleared changed and the `/DIR=` check was added. Tried again the same day, silently, with a tiny stand-in program in place of the game:
+  - With the program running and impossible to close, Setup stopped and left `win32\` as it was.
+  - With it closed, the update removed the planted old files and kept `assets\` and `gui\`.
+  - A `/DIR=` naming another folder was refused (exit code 7), and that folder was unchanged.
+  - Uninstalling left nothing behind.
 
 **What a player sees from SmartScreen** (measured with the setup file marked as downloaded):
 1. A window titled **"Windows protected your PC"**: "Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk." The only button is **Don't run**.

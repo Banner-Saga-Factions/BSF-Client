@@ -3,7 +3,8 @@
 ; WHAT THIS DOES: turns the self-contained game folder (scripts\build.ps1 -Target bundle) plus the
 ; game's art and sound folders into one setup file. It installs for the current user only, with no
 ; admin prompt, into %LOCALAPPDATA%\Programs\tbs_factions_strand, and adds a Start-menu entry, an
-; optional desktop shortcut, an uninstaller and a line in "Apps & features".
+; optional desktop shortcut, an uninstaller and a line in "Apps & features". With UpdateOnly set, it
+; makes the small update file instead, which leaves out the art and sound (BSF-Client #141).
 ;
 ; WHY AN INSTALLER: section 6.1 of the AIR SDK licence forbids "any Developer Application that runs
 ; without installation", so the game folder cannot be handed out as a zip. See
@@ -77,9 +78,14 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [InstallDelete]
 ; Versions up to 1.13.0 named their shortcuts differently, and Inno does not remove an old shortcut
-; when the name changes, so an update would leave two. Exactly these two files, nothing else.
+; when the name changes, so an update would leave two. Exactly these two files.
 Type: files; Name: "{userprograms}\The Banner Saga Factions (Community Server).lnk"
 Type: files; Name: "{userdesktop}\The Banner Saga Factions (Community Server).lnk"
+#ifdef UpdateOnly
+; Clear old program files, so none from an earlier version remain. Deleting here, not in [Code], lets
+; Setup ask to close a running game first.
+Type: filesandordirs; Name: "{app}\win32\*"
+#endif
 
 [Files]
 Source: "bsf-community.ico"; DestDir: "{app}"; Flags: ignoreversion
@@ -107,6 +113,10 @@ Filename: "{app}\win32\{#GameExe}"; Parameters: "{#LaunchArgs}"; WorkingDir: "{a
 [Code]
 const
   UninstallRegKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{C3815D4A-7F3C-4C3B-819D-3C85992BFDA9}_is1';
+
+var
+  // The folder the checks below looked at.
+  InstallDir: String;
 
 function TryParseNonNegInt(const S: String; var Value: Integer): Boolean;
 var
@@ -197,7 +207,6 @@ end;
 
 function InitializeSetup(): Boolean;
 var
-  InstallDir: String;
   InstalledVer: String;
   InstMaj, InstMin, InstPat: Integer;
   BaseMaj, BaseMin, BasePat: Integer;
@@ -253,7 +262,9 @@ begin
   if CompareVersions(InstMaj, InstMin, InstPat, TgtMaj, TgtMin, TgtPat) > 0 then
   begin
     Msg := 'A newer version (' + InstalledVer + ') is already installed. ' +
-           'This update to version {#AppVersion} will not overwrite it.';
+           'This update to version {#AppVersion} will not overwrite it.' + #13#10 + #13#10 +
+           'To repair the game, please download the newest full setup file from:' + #13#10 +
+           '{#DownloadUrl}';
     SuppressibleMsgBox(Msg, mbCriticalError, MB_OK, IDOK);
     Exit;
   end;
@@ -261,19 +272,21 @@ begin
   Result := True;
 end;
 
+// A folder given on the command line (/DIR=) would skip the checks above, and its win32 folder would
+// be emptied.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if CompareText(RemoveBackslashUnlessRoot(ExpandConstant('{app}')), InstallDir) <> 0 then
+    Result := 'This small update file can only update the installed game in ' + InstallDir + '.';
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   TotalBytes: Int64;
   SizeKB: Int64;
 begin
-  if CurStep = ssInstall then
-  begin
-    // Remove old program files so stale DLLs or assets from an earlier runtime do not remain.
-    // A packaged AIR bundle stops starting if its game file is replaced on its own, so the whole
-    // win32 folder is refreshed.
-    DelTree(ExpandConstant('{app}\win32\*'), False, True, True);
-  end
-  else if CurStep = ssPostInstall then
+  if CurStep = ssPostInstall then
   begin
     // Keep "Apps & features" showing the full installed game size instead of only the small update.
     TotalBytes := GetDirSizeBytes(ExpandConstant('{app}'));
